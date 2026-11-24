@@ -28,6 +28,10 @@ func runAppWithPath(args []string, stdout io.Writer, stderr io.Writer, path stri
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
+	if command.Name == "--help" {
+		printHelp(stdout)
+		return 0
+	}
 
 	repo := storage.NewJSONRepository(path)
 	service, err := todo.NewServiceWithRepository(repo)
@@ -188,6 +192,19 @@ func printTodos(w io.Writer, todos []todo.Todo) {
 
 		fmt.Fprintf(w, "%d. %s %s\n", todo.ID, status, todo.Title)
 	}
+}
+
+const usage = `Usage: todo <command> [arguments]
+
+Commands:
+  list               List all todos
+  add <title>        Add a new todo
+  done <id>          Mark a todo as done
+  delete <id>        Delete a todo
+  search <keyword>   Search todos`
+
+func printHelp(w io.Writer) {
+	fmt.Fprintln(w, usage)
 }
 
 func save(todos []todo.Todo) bool {
