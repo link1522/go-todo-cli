@@ -205,6 +205,11 @@ func parseCommand(args []string) (CLICommand, error) {
 	}
 
 	switch args[0] {
+	case "--help":
+		if len(args) > 1 {
+			return CLICommand{}, errors.New("too many arguments")
+		}
+		return CLICommand{Name: "--help"}, nil
 	case "list":
 		if len(args) > 1 {
 			return CLICommand{}, errors.New("too many arguments")

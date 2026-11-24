@@ -122,6 +122,11 @@ func TestParseCommand(t *testing.T) {
 				Args: []string{"  Learn Go  "},
 			},
 		},
+		{
+			name:   "help command",
+			args:   []string{"--help"},
+			wanted: CLICommand{Name: "--help"},
+		},
 	}
 
 	for _, tt := range tests {
@@ -258,6 +263,22 @@ func TestParseCommand_Failed(t *testing.T) {
 			name:         "search too many arguments",
 			args:         []string{"search", "Go", "extra"},
 			errorMessage: "too many arguments",
+		},
+
+		{
+			name:         "help too many arguments",
+			args:         []string{"--help", "list"},
+			errorMessage: "too many arguments",
+		},
+		{
+			name:         "help unknown",
+			args:         []string{"help"},
+			errorMessage: "unknown command",
+		},
+		{
+			name:         "h unknown",
+			args:         []string{"-h"},
+			errorMessage: "unknown command",
 		},
 	}
 
