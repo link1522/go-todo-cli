@@ -428,6 +428,21 @@ func TestRunAppCommand_Error(t *testing.T) {
 			args:         []string{"list", "extra"},
 			errorMessage: "too many arguments",
 		},
+		{
+			name:         "--help too many arguments",
+			args:         []string{"--help", "list"},
+			errorMessage: "too many arguments",
+		},
+		{
+			name:         "help unknown command",
+			args:         []string{"help"},
+			errorMessage: "unknown command",
+		},
+		{
+			name:         "-h unknown command",
+			args:         []string{"-h"},
+			errorMessage: "unknown command",
+		},
 	}
 
 	for _, tt := range tests {
@@ -994,6 +1009,89 @@ func TestRunApp_Search_Failed(t *testing.T) {
 			}
 			if !slices.Equal(tt.todos, todosFromFile) {
 				t.Errorf("expected %v,got %v", tt.todos, todosFromFile)
+			}
+		})
+	}
+}
+
+const expectedHelp = `Usage: todo <command> [arguments]
+
+Commands:
+  list               List all todos
+  add <title>        Add a new todo
+  done <id>          Mark a todo as done
+  delete <id>        Delete a todo
+  search <keyword>   Search todos` + "\n"
+
+func TestPrintHelp(t *testing.T) {
+	var buf bytes.Buffer
+	printHelp(&buf)
+
+	if buf.String() != expectedHelp {
+		t.Errorf("expected %q, got %q", expectedHelp, buf.String())
+	}
+}
+
+func TestRunApp_Help(t *testing.T) {
+	tests := []struct {
+		name        string
+		jsonContent string
+		missingJson bool
+	}{
+		{
+			name:        "normal json",
+			jsonContent: "[]",
+		},
+		{
+			name:        "missing json",
+			missingJson: true,
+		},
+		{
+			name:        "broken json",
+			jsonContent: "[{",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "todos.json")
+			if !tt.missingJson {
+				err := os.WriteFile(path, []byte(tt.jsonContent), 0644)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			var stdout bytes.Buffer
+			var stderr bytes.Buffer
+
+			code := runAppWithPath([]string{"--help"}, &stdout, &stderr, path)
+
+			if code != 0 {
+				t.Errorf("expect exit code %d, got %d", 0, code)
+			}
+			if stderr.String() != "" {
+				t.Errorf("unexpected error: %s", stderr.String())
+			}
+
+			if stdout.String() != expectedHelp {
+				t.Errorf("expected %q, got %q", expectedHelp, stdout.String())
+			}
+
+			if tt.missingJson {
+				_, err := os.Stat(path)
+				if !errors.Is(err, os.ErrNotExist) {
+					t.Errorf("expected todos.json to not exist, got error: %v", err)
+				}
+			} else {
+				data, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				gotJson := string(data)
+				if gotJson != tt.jsonContent {
+					t.Errorf("expected %v, got %v", tt.jsonContent, gotJson)
+				}
 			}
 		})
 	}
