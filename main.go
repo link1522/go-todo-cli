@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -216,6 +217,47 @@ func save(todos []todo.Todo) bool {
 	return true
 }
 
+func parseAppOptions(args []string, defaultPath string) (AppOptions, []string, error) {
+	var options AppOptions
+
+	fs := flag.NewFlagSet("todo", flag.ContinueOnError)
+
+	fs.SetOutput(io.Discard)
+	fs.StringVar(&options.FilePath, "file", defaultPath, "file path")
+	fs.BoolVar(&options.Help, "help", false, "Show help information")
+
+	err := fs.Parse(args)
+	if errors.Is(err, flag.ErrHelp) {
+		return options, []string{}, errors.New("unknown command")
+	}
+	if err != nil {
+		return options, []string{}, err
+	}
+
+	hasPathFlag := false
+
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "file" {
+			hasPathFlag = true
+		}
+	})
+
+	if len(strings.TrimSpace(options.FilePath)) == 0 {
+		return options, []string{}, errors.New("file path cannot be empty")
+	}
+
+	if options.Help && hasPathFlag {
+		return options, []string{}, errors.New("--file and --help cannot be used together")
+	}
+
+	remaining := fs.Args()
+	if options.Help && len(remaining) > 0 {
+		return options, []string{}, errors.New("too many arguments")
+	}
+
+	return options, remaining, nil
+}
+
 func parseCommand(args []string) (CLICommand, error) {
 	if len(args) == 0 {
 		return CLICommand{}, errors.New("missing command")
@@ -300,4 +342,9 @@ type CLICommand struct {
 	Name string
 	Args []string
 	ID   int
+}
+
+type AppOptions struct {
+	FilePath string
+	Help     bool
 }
