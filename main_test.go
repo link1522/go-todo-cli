@@ -1096,3 +1096,207 @@ func TestRunApp_Help(t *testing.T) {
 		})
 	}
 }
+
+func TestParseAppOptions(t *testing.T) {
+	tests := []struct {
+		name        string
+		args        []string
+		defaultPath string
+		wantOptions AppOptions
+		wantArgs    []string
+		wantErr     string
+	}{
+		{
+			name:        "Default path",
+			args:        []string{"list"},
+			defaultPath: "test.json",
+			wantOptions: AppOptions{
+				FilePath: "test.json",
+				Help:     false,
+			},
+			wantArgs: []string{"list"},
+		},
+		{
+			name:        "Custom file",
+			args:        []string{"--file", "work.json", "list"},
+			defaultPath: "test.json",
+			wantOptions: AppOptions{
+				FilePath: "work.json",
+				Help:     false,
+			},
+			wantArgs: []string{"list"},
+		},
+		{
+			name:        "Equals syntax",
+			args:        []string{"--file=work.json", "list"},
+			defaultPath: "test.json",
+			wantOptions: AppOptions{
+				FilePath: "work.json",
+				Help:     false,
+			},
+			wantArgs: []string{"list"},
+		},
+		{
+			name:        "Preserve arguments",
+			args:        []string{"--file", "work.json", "add", "Learn Go"},
+			defaultPath: "test.json",
+			wantOptions: AppOptions{
+				FilePath: "work.json",
+				Help:     false,
+			},
+			wantArgs: []string{"add", "Learn Go"},
+		},
+		{
+			name:        "Preserve path",
+			args:        []string{"--file= work.json ", "list"},
+			defaultPath: " test.json ",
+			wantOptions: AppOptions{
+				FilePath: " work.json ",
+				Help:     false,
+			},
+			wantArgs: []string{"list"},
+		},
+		{
+			name:        "Help only",
+			args:        []string{"--help"},
+			defaultPath: "test.json",
+			wantOptions: AppOptions{
+				FilePath: "test.json",
+				Help:     true,
+			},
+		},
+		{
+			name:        "Explicit false help",
+			args:        []string{"--help=false", "list"},
+			defaultPath: "test.json",
+			wantOptions: AppOptions{
+				FilePath: "test.json",
+				Help:     false,
+			},
+			wantArgs: []string{"list"},
+		},
+		{
+			name:        "File with false help",
+			args:        []string{"--file", "work.json", "--help=false", "list"},
+			defaultPath: "test.json",
+			wantOptions: AppOptions{
+				FilePath: "work.json",
+				Help:     false,
+			},
+			wantArgs: []string{"list"},
+		},
+		{
+			name:        "Flag after command",
+			args:        []string{"list", "--file", "work.json"},
+			defaultPath: "test.json",
+			wantOptions: AppOptions{
+				FilePath: "test.json",
+				Help:     false,
+			},
+			wantArgs: []string{"list", "--file", "work.json"},
+		},
+		{
+			name:        "Missing command",
+			args:        []string{"--file", "work.json"},
+			defaultPath: "test.json",
+			wantOptions: AppOptions{
+				FilePath: "work.json",
+				Help:     false,
+			},
+		},
+
+		{
+			name:        "Empty file",
+			args:        []string{"--file=", "list"},
+			defaultPath: "test.json",
+			wantErr:     "file path cannot be empty",
+		},
+		{
+			name:        "Blank file",
+			args:        []string{"--file= ", "list"},
+			defaultPath: "test.json",
+			wantErr:     "file path cannot be empty",
+		},
+		{
+			name:        "Missing flag value",
+			args:        []string{"--file"},
+			defaultPath: "test.json",
+			wantErr:     "flag needs an argument: -file",
+		},
+		{
+			name:        "Unknown flag",
+			args:        []string{"--unknown", "list"},
+			defaultPath: "test.json",
+			wantErr:     "flag provided but not defined: -unknown",
+		},
+		{
+			name:        "File and help conflict",
+			args:        []string{"--file", "work.json", "--help"},
+			defaultPath: "test.json",
+			wantErr:     "--file and --help cannot be used together",
+		},
+		{
+			name:        "Reverse flag conflict",
+			args:        []string{"--help", "--file", "work.json"},
+			defaultPath: "test.json",
+			wantErr:     "--file and --help cannot be used together",
+		},
+		{
+			name:        "Explicit default conflict",
+			args:        []string{"--file", "test.json", "--help"},
+			defaultPath: "test.json",
+			wantErr:     "--file and --help cannot be used together",
+		},
+		{
+			name:        "Help with arguments",
+			args:        []string{"--help", "list"},
+			defaultPath: "test.json",
+			wantErr:     "too many arguments",
+		},
+		{
+			name:        "Unsupported short help",
+			args:        []string{"-h"},
+			defaultPath: "test.json",
+			wantErr:     "unknown command",
+		},
+		{
+			name:        "Invalid default path",
+			args:        []string{"list"},
+			defaultPath: "",
+			wantErr:     "file path cannot be empty",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			options, args, err := parseAppOptions(
+				tt.args,
+				tt.defaultPath,
+			)
+
+			if tt.wantErr != "" {
+				if err == nil {
+					t.Fatalf("expected error: %s", tt.wantErr)
+				}
+
+				if tt.wantErr != err.Error() {
+					t.Errorf("expected error: %s, got %s", tt.wantErr, err.Error())
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			if options != tt.wantOptions {
+				t.Errorf("expected %+v, got %+v", tt.wantOptions, options)
+			}
+
+			if !slices.Equal(tt.wantArgs, args) {
+				t.Errorf("expected %v, got %v", tt.wantArgs, args)
+			}
+		})
+	}
+}
