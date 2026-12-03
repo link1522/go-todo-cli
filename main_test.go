@@ -1325,3 +1325,456 @@ func TestParseAppOptions(t *testing.T) {
 		})
 	}
 }
+
+func writeTestTodos(
+	t *testing.T,
+	path string,
+	todos []todo.Todo,
+) {
+	t.Helper()
+
+	data, err := json.Marshal(todos)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = os.WriteFile(path, data, 0644)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func readTestTodos(
+	t *testing.T,
+	path string,
+) []todo.Todo {
+	t.Helper()
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var todos []todo.Todo
+	err = json.Unmarshal(data, &todos)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return todos
+}
+
+func TestRunApp_FileSelection(t *testing.T) {
+	tests := []struct {
+		name                string
+		args                []string
+		expectedDefaultPath bool
+	}{
+		{
+			name:                "Default path",
+			args:                []string{"list"},
+			expectedDefaultPath: true,
+		},
+		{
+			name: "Custom path",
+			args: []string{"--file", "work.json", "list"},
+		},
+		{
+			name: "Equals syntax",
+			args: []string{"--file=work.json", "list"},
+		},
+		{
+			name:                "Explicit false help",
+			args:                []string{"--help=false", "list"},
+			expectedDefaultPath: true,
+		},
+		{
+			name:                "End of flags",
+			args:                []string{"--", "list"},
+			expectedDefaultPath: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			defaultPath := filepath.Join(t.TempDir(), "default.json")
+			defaultTodos := []todo.Todo{
+				{
+					ID:    1,
+					Title: "Learn Go",
+				},
+				{
+					ID:    2,
+					Title: "Read Book",
+					Done:  true,
+				},
+			}
+			writeTestTodos(t, defaultPath, defaultTodos)
+
+			customPath := filepath.Join(t.TempDir(), "work.json")
+			customTodos := []todo.Todo{
+				{
+					ID:    10,
+					Title: "Fix Bug",
+				},
+				{
+					ID:    11,
+					Title: "Code Review",
+					Done:  true,
+				},
+			}
+			writeTestTodos(t, customPath, customTodos)
+
+			var stdout bytes.Buffer
+			var stderr bytes.Buffer
+
+			for i := range tt.args {
+				if strings.Contains(tt.args[i], "work.json") {
+					tt.args[i] = strings.ReplaceAll(tt.args[i], "work.json", customPath)
+				}
+			}
+
+			exitCode := runAppWithPath(tt.args, &stdout, &stderr, defaultPath)
+			if exitCode != 0 {
+				t.Fatalf("expected exit code 0, got %d", exitCode)
+			}
+
+			if stderr.String() != "" {
+				t.Errorf("unexpected error: %s", stderr.String())
+			}
+
+			wantedDefault := "1. [ ] Learn Go\n2. [x] Read Book\n"
+			wantedCostom := "10. [ ] Fix Bug\n11. [x] Code Review\n"
+
+			if tt.expectedDefaultPath {
+				if stdout.String() != wantedDefault {
+					t.Errorf("expected %s, got %s", wantedDefault, stdout.String())
+				}
+			} else {
+				if stdout.String() != wantedCostom {
+					t.Errorf("expected %s, got %s", wantedCostom, stdout.String())
+				}
+			}
+
+			gotDefaultTodos := readTestTodos(t, defaultPath)
+			if !slices.Equal(gotDefaultTodos, defaultTodos) {
+				t.Errorf("expected %+v, got %+v", defaultTodos, gotDefaultTodos)
+			}
+
+			gotcustomTodos := readTestTodos(t, customPath)
+			if !slices.Equal(gotcustomTodos, customTodos) {
+				t.Errorf("expected %+v, got %+v", customTodos, gotcustomTodos)
+			}
+		})
+	}
+}
+
+func TestRunApp_FileIsolation(t *testing.T) {
+	tests := []struct {
+		name               string
+		args               []string
+		noInitCustom       bool
+		wantedStdout       string
+		wantedDefaultTodos []todo.Todo
+		wantedcustomTodos  []todo.Todo
+	}{
+		{
+			name:         "寫入自訂檔案",
+			args:         []string{"--file", "work.json", "add", "Write Tests"},
+			wantedStdout: "12. Write Tests 添加成功\n",
+			wantedDefaultTodos: []todo.Todo{
+				{
+					ID:    1,
+					Title: "Learn Go",
+				},
+				{
+					ID:    2,
+					Title: "Read Book",
+					Done:  true,
+				},
+			},
+			wantedcustomTodos: []todo.Todo{
+				{
+					ID:    10,
+					Title: "Fix Bug",
+				},
+				{
+					ID:    11,
+					Title: "Code Review",
+					Done:  true,
+				},
+				{
+					ID:    12,
+					Title: "Write Tests",
+				},
+			},
+		},
+		{
+			name:         "寫入預設檔案",
+			args:         []string{"add", "Learn Testing"},
+			wantedStdout: "3. Learn Testing 添加成功\n",
+			wantedDefaultTodos: []todo.Todo{
+				{
+					ID:    1,
+					Title: "Learn Go",
+				},
+				{
+					ID:    2,
+					Title: "Read Book",
+					Done:  true,
+				},
+				{
+					ID:    3,
+					Title: "Learn Testing",
+				},
+			},
+			wantedcustomTodos: []todo.Todo{
+				{
+					ID:    10,
+					Title: "Fix Bug",
+				},
+				{
+					ID:    11,
+					Title: "Code Review",
+					Done:  true,
+				},
+			},
+		},
+		{
+			name:         "保留 Flag-like Argument",
+			args:         []string{"--file", "work.json", "add", "--help"},
+			wantedStdout: "12. --help 添加成功\n",
+			wantedDefaultTodos: []todo.Todo{
+				{
+					ID:    1,
+					Title: "Learn Go",
+				},
+				{
+					ID:    2,
+					Title: "Read Book",
+					Done:  true,
+				},
+			},
+			wantedcustomTodos: []todo.Todo{
+				{
+					ID:    10,
+					Title: "Fix Bug",
+				},
+				{
+					ID:    11,
+					Title: "Code Review",
+					Done:  true,
+				},
+				{
+					ID:    12,
+					Title: "--help",
+				},
+			},
+		},
+		{
+			name:         "自訂檔案不存在",
+			args:         []string{"--file", "work.json", "add", "New Task"},
+			noInitCustom: true,
+			wantedStdout: "1. New Task 添加成功\n",
+			wantedDefaultTodos: []todo.Todo{
+				{
+					ID:    1,
+					Title: "Learn Go",
+				},
+				{
+					ID:    2,
+					Title: "Read Book",
+					Done:  true,
+				},
+			},
+			wantedcustomTodos: []todo.Todo{
+				{
+					ID:    1,
+					Title: "New Task",
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			defaultPath := filepath.Join(t.TempDir(), "default.json")
+			defaultTodos := []todo.Todo{
+				{
+					ID:    1,
+					Title: "Learn Go",
+				},
+				{
+					ID:    2,
+					Title: "Read Book",
+					Done:  true,
+				},
+			}
+			writeTestTodos(t, defaultPath, defaultTodos)
+
+			customPath := filepath.Join(t.TempDir(), "work.json")
+			customTodos := []todo.Todo{
+				{
+					ID:    10,
+					Title: "Fix Bug",
+				},
+				{
+					ID:    11,
+					Title: "Code Review",
+					Done:  true,
+				},
+			}
+			if !tt.noInitCustom {
+				writeTestTodos(t, customPath, customTodos)
+			}
+
+			var stdout bytes.Buffer
+			var stderr bytes.Buffer
+
+			for i := range tt.args {
+				if strings.Contains(tt.args[i], "work.json") {
+					tt.args[i] = strings.ReplaceAll(tt.args[i], "work.json", customPath)
+				}
+			}
+
+			exitCode := runAppWithPath(tt.args, &stdout, &stderr, defaultPath)
+			if exitCode != 0 {
+				t.Fatalf("expected exit code 0, got %d", exitCode)
+			}
+
+			if stderr.String() != "" {
+				t.Errorf("unexpected error: %s", stderr.String())
+			}
+
+			if stdout.String() != tt.wantedStdout {
+				t.Errorf("expected %s, got %s", tt.wantedStdout, stdout.String())
+			}
+
+			gotDefaultTodos := readTestTodos(t, defaultPath)
+			if !slices.Equal(gotDefaultTodos, tt.wantedDefaultTodos) {
+				t.Errorf("expected %+v, got %+v", tt.wantedDefaultTodos, gotDefaultTodos)
+			}
+
+			gotcustomTodos := readTestTodos(t, customPath)
+			if !slices.Equal(gotcustomTodos, tt.wantedcustomTodos) {
+				t.Errorf("expected %+v, got %+v", tt.wantedcustomTodos, gotcustomTodos)
+			}
+		})
+	}
+}
+
+func TestRunApp_GlobalFlags_Error(t *testing.T) {
+	tests := []struct {
+		name         string
+		args         []string
+		wantedStderr string
+	}{
+		{
+			name:         "--file",
+			args:         []string{"--file"},
+			wantedStderr: "flag needs an argument: -file\n",
+		},
+		{
+			name:         "--file= list",
+			args:         []string{"--file=", "list"},
+			wantedStderr: "file path cannot be empty\n",
+		},
+		{
+			name:         "--unknown list",
+			args:         []string{"--unknown", "list"},
+			wantedStderr: "flag provided but not defined: -unknown\n",
+		},
+		{
+			name:         "--file work.json --help",
+			args:         []string{"--file", "work.json", "--help"},
+			wantedStderr: "--file and --help cannot be used together\n",
+		},
+		{
+			name:         "--help --file work.json",
+			args:         []string{"--help", "--file", "work.json"},
+			wantedStderr: "--file and --help cannot be used together\n",
+		},
+		{
+			name:         "--file work.json",
+			args:         []string{"--file", "work.json"},
+			wantedStderr: "missing command\n",
+		},
+		{
+			name:         "list --file work.json",
+			args:         []string{"list", "--file", "work.json"},
+			wantedStderr: "too many arguments\n",
+		},
+		{
+			name:         "-- --help",
+			args:         []string{"--", "--help"},
+			wantedStderr: "unknown command\n",
+		},
+		{
+			name:         "--file work.json -- --help",
+			args:         []string{"--file", "work.json", "--", "--help"},
+			wantedStderr: "unknown command\n",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			defaultPath := filepath.Join(t.TempDir(), "default.json")
+			defaultTodos := []todo.Todo{
+				{
+					ID:    1,
+					Title: "Learn Go",
+				},
+				{
+					ID:    2,
+					Title: "Read Book",
+					Done:  true,
+				},
+			}
+			writeTestTodos(t, defaultPath, defaultTodos)
+
+			customPath := filepath.Join(t.TempDir(), "work.json")
+			customTodos := []todo.Todo{
+				{
+					ID:    10,
+					Title: "Fix Bug",
+				},
+				{
+					ID:    11,
+					Title: "Code Review",
+					Done:  true,
+				},
+			}
+			writeTestTodos(t, customPath, customTodos)
+
+			var stdout bytes.Buffer
+			var stderr bytes.Buffer
+
+			for i := range tt.args {
+				if strings.Contains(tt.args[i], "work.json") {
+					tt.args[i] = strings.ReplaceAll(tt.args[i], "work.json", customPath)
+				}
+			}
+
+			exitCode := runAppWithPath(tt.args, &stdout, &stderr, defaultPath)
+			if exitCode != 1 {
+				t.Fatalf("expected exit code 1, got %d", exitCode)
+			}
+
+			if stdout.String() != "" {
+				t.Errorf("unexpected message: %s", stdout.String())
+			}
+
+			if stderr.String() != tt.wantedStderr {
+				t.Errorf("expected error %s, got %s", tt.wantedStderr, stderr.String())
+			}
+
+			gotDefaultTodos := readTestTodos(t, defaultPath)
+			if !slices.Equal(gotDefaultTodos, defaultTodos) {
+				t.Errorf("expected %+v, got %+v", defaultTodos, gotDefaultTodos)
+			}
+
+			gotcustomTodos := readTestTodos(t, customPath)
+			if !slices.Equal(gotcustomTodos, customTodos) {
+				t.Errorf("expected %+v, got %+v", customTodos, gotcustomTodos)
+			}
+		})
+	}
+}
