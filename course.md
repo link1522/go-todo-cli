@@ -1,10 +1,10 @@
 # Go Todo 專案實作課程｜教學規則與續課紀錄
 
-> 最後整理：2026-11-27  
-> **目前進度：第 5 堂「CLI Application」進行中；Task 01–31、Task 32.1 與 Task 33.1 至 33.1.3.3 已驗收；Global Flags Parser 尚未接入 Application。**  
-> **下次起點：第 5 堂 — Task 33.1.4.1 — 實作 Application Integration。**
+> 最後整理：2026-12-03  
+> **目前進度：第 5 堂「CLI Application」依學員決定結案；Task 33.1.4.3 的 18 筆整合測試已提交，剩餘補測延後，不阻擋進度。**  
+> **下次起點：第 6 堂 — 擴充 Todo Domain。**
 
-本文件是跨對話續課的**唯一有效進度索引**。請以「下次上課」段落為最新指引；下方「已完成任務」是學習履歷，不是待辦清單。除非當次程式碼出現新的問題，**不得要求重新完成 Task 01–31、Task 32.1 或 Task 33.1 至 33.1.3.3 的已驗收內容**。
+本文件是跨對話續課的**唯一有效進度索引**。請以「下次上課」段落為最新指引；下方「已完成任務」是學習履歷，不是待辦清單。除非當次程式碼出現與新任務直接相關的問題，**不得要求重新完成第 1–5 堂已驗收或經學員同意延後的內容**。
 
 ---
 
@@ -20,39 +20,26 @@
 4. 先說明為什麼需要修改，再給任務、提示、函式簽章或部分 Skeleton；**不要直接交付整個任務的完整答案**。
 5. 每階段完成後簡述學到了什麼、專案變化與下一步。已回答的思考題不要重問。
 
-## 二、下次上課：Task 33.1.4.1 — 實作 Application Integration（唯一有效的續課入口）
+## 二、下次上課：第 6 堂 — 擴充 Todo Domain（唯一有效的續課入口）
 
-### 開場與實作範圍
+### 開場與教學範圍
 
-2026-11-27 已完成 Task 33.1.3.3 的最終驗收，並介紹 Task 33.1.4.1 的問題、資料流、Composition Root 與實作要求。學員尚未提交 Application Integration 的實作及三題思考題。下次直接從 **Task 33.1.4.1 — 實作 Application Integration** 開始；不重教 FlagSet、Parser、Table-driven Tests 或已回答的 Error Contract 思考題。先檢查最新提交；若學員已完成整合，直接 Code Review，否則依以下規格引導實作，不提供完整答案。
+2026-12-03 學員明確決定不再補做第 5 堂剩餘整合測試，直接進入第 6 堂。下次閱讀本文件後，先核對最新 `todo/todo.go`、`todo/todo_test.go`、`todo/service.go`、相關測試及 JSON 持久化程式碼，再開始新的 Domain 設計教學。不要重新講解第 5 堂或要求先完成延期項目。
 
-### Task 33.1.4.1 — 實作規格
+第 6 堂尚未開始實作。依既有課程路線涵蓋 Custom Type、`const`／`iota`、`time.Time`、Priority、Due Date、Created Time、驗證、排序與篩選。建議第一個小階段從 Priority 的 Domain Modeling 開始；此為續課安排，並非已定案的功能契約。
 
-本階段僅修改 `main.go` 的 `runAppWithPath()`，維持函式簽章的型別與既有呼叫方式，可將 `path` 參數重新命名為 `defaultPath`，反映預設設定可能被使用者旗標覆蓋。
+- 先檢視目前 `Todo` 只有 `ID int`、`Title string`、`Done bool` 的限制，以優先順序需求引出 Go 自訂型別與型別安全。
+- 討論 `int`、`string` 與自訂型別、具名常數、`iota`、Zero Value、合法值驗證、JSON 表示與舊資料相容性；先讓學員提出設計與理由，再確認契約。
+- 一次只給合理大小的實作任務、測試規格與必要 Skeleton；不直接交付完整解答。Priority 的值、預設值、JSON 格式、Constructor／Service API 變更尚未決定，不得假設學員已選定。
+- 後續再依進度介紹 `time.Time`、可選截止日期、建立時間、排序與篩選；注意時間的可測試性、JSON 向後相容性、Struct comparability 與 Slice Ownership。暫不跳到 SQLite 或 REST API，不順手改寫互動模式。
 
-1. 呼叫 `parseAppOptions(args, defaultPath)`，取得 `options`、Remaining Args、error。
-2. 若解析 Global Flags 發生錯誤，寫入注入的 stderr 並回傳 Exit Code `1`。
-3. 若 `options.Help` 為 true，呼叫 `printHelp(stdout)` 後立即回傳 `0`，不建立 Repository／Service。
-4. 將 Remaining Args 傳給 `parseCommand()`，不再傳完整 args；Command 解析錯誤同樣寫入 stderr 並回傳 `1`。
-5. 以 `options.FilePath` 而非 `defaultPath` 建立 `storage.NewJSONRepository()`，沿用 Service Constructor Injection、`runCLI()` 與既有錯誤處理；成功回傳 `0`。
-6. 暫不修改 `parseCommand()` 的舊 Help Command、`parseAppOptions()`、`runApp()`、`runInteractive()`、`printHelp()` 或 `main_test.go`。舊 Help 雙重入口與 `--` 終止旗標解析的問題留給 Task 33.1.4.2，暫不把整合視為完整 CLI Contract 結案。
+### 第 5 堂結案與延期紀錄（不是下次作業）
 
-教學重點：Composition Root、Configuration Resolution、Application Orchestration、Unit Test 與 Integration Test 的驗證邊界。不要額外引入 Factory、DI Container 或 CLI Framework。
-
-### 尚未回答的三題延伸思考（Task 33.1.4.1）
-
-1. Help 雙重入口：對 `[]string{"--file", "work.json", "--", "--help"}`，分析 `parseAppOptions()` 回傳的 FilePath、Help、Remaining Args；如果保留原本 Help Command 處理流程，是否可能繞過 File 與 Help 衝突限制？
-2. Default Path 覆蓋時機：若錯誤地使用 `storage.NewJSONRepository(defaultPath)` 而非 `options.FilePath`，已通過的 20 筆 Parser 單元測試能否發現錯誤？為什麼？
-3. Integration Test 設計：`default.json` 含 Learn Go、Read Book；`work.json` 含 Fix Bug、Code Review。執行 `todo --file work.json add "Write Tests"`，除了 Exit Code、stdout、stderr，還應驗證哪些資料才能證明功能正確？本階段只需回答設計，不必實作整合測試。
-
-### 本次作業與驗收
-
-提交最新 `main.go` 及三題思考題答案，執行 `go test ./...`。核對 Global Flags Error、Help Early Return、Remaining Args、Resolved FilePath、既有 Service／CLI 流程及完整回歸。若驗收通過，再依序進入 Task 33.1.4.2 與 33.1.4.3；不提前合併後續作業。
-
-### 後續階段（尚未開始）
-
-- **Task 33.1.4.2 — Help Contract Migration**：移除舊 Help Command 的雙重解析入口，處理 `--` 終止旗標解析後的 Help 契約，協調相關測試並更新 usage。
-- **Task 33.1.4.3 — Integration Tests**：涵蓋預設／自訂路徑、不同 JSON 隔離、錯誤輸出與 Exit Code、Help 遇缺檔／損壞 JSON 仍成功；使用 `t.TempDir()`，不操作真實 `todos.json`。完成 CLI 階段後才進入第 6 堂。
+- Task 33.1.4.1 Application Integration：已驗收；`runAppWithPath()` 已整合 Global Flags、Help Early Return、Remaining Args 及 Resolved FilePath。
+- Task 33.1.4.2 Help Contract Migration：已驗收；已移除 `parseCommand()` 舊 Help 分支，更新 `usage`、獨立 `expectedHelp` 及相關測試。
+- Task 33.1.4.3 Global Flags Integration Tests：已提交 18/19 筆（File Selection 5、File Isolation 4、Global Flags Error 9），核心路徑驗證可用。尚未補上 File Selection 的兩份 JSON 狀態 Assertion、損壞 JSON 的第 19 筆 Error Precedence 案例；學員明確決定維持現況，接受延期並進入第 6 堂。**不視為全部驗收通過，也不得當成續課前置關卡。**
+- 選擇性改善同樣延後：`slices.Clone(tt.args)` 避免修改測試資料、精確替換路徑、`costom` 拼字、stdout Assertion 診斷訊息、原始位元組比對，以及 Help 對 `--help=false` 的精確描述。
+- 三階段共九題思考題均已作答及檢討，不必重問。詳見第四節學習履歷。
 
 ### 已驗收的前置規格（供查閱，不是待辦）
 
@@ -114,12 +101,12 @@
 
 ---
 
-## 三、目前專案現況（Task 33.1.3.3 驗收後）
+## 三、目前專案現況（第 5 堂結案後）
 
 ### 檔案與模組
 
 - Module：`todo-cli`。原專案 `go.mod` 宣告 `go 1.25.5`；先前測試環境為 Go 1.23.2，僅在**暫存副本**調整版本以執行驗證，未修改原始 `go.mod`。
-- `main.go`、`main_test.go`：本次 `go-todo-cli.zip` 中的 `main.go` 已確認包含完成版 Parser 與正確錯誤訊息，`printHelp()` 使用 `fmt.Fprintln()`；尚未接入 Application。**2026-11-27 最後一次獨立提交的 `main_test.go` 為最新版本**，包含全部 20 筆 `TestParseAppOptions()` 與修正後 Assertion，優先於 ZIP 內舊測試檔。下次以實際最新檔案為準。
+- `main.go`、`main_test.go`：**2026-12-03 的獨立提交為最新版本**，優先於原 `go-todo-cli.zip` 中舊檔。`main.go` 已整合 Global Flags 與完成 Help Migration；`main_test.go` 包含 20 筆 Parser 測試及 18 筆新增整合測試。下次以實際最新檔案為準。
 - `todo/todo.go`、`todo/todo_test.go`：Todo Domain、資料操作、自訂錯誤。
 - `todo/service.go`、`todo/service_test.go`：Service、Repository 注入、狀態一致性。
 - `todo/repository.go`、`todo/stats.go`、`todo/stats_test.go`：介面與統計服務。
@@ -134,8 +121,8 @@
 | `done 1` | 已完成 | `Service.CompleteAndSave()` |
 | `delete 1` | 已完成 | `Service.DeleteAndSave()` |
 | `search "Go"` | **已完成** | Task 31.1–31.3：解析、`Service.Search()`、`printTodos()`、JSON 整合測試 |
-| `--help` | **已完成** | Task 32.1 已結案；換行修正已在最新 main.go 確認。Task 33.1 將移至 Global Flag，但尚未整合 |
-| `--file` | Parser 已實作，尚未整合 | Task 33.1.3.3 已驗收；CLI 尚不能使用自訂路徑 |
+| `--help` | **已完成** | Global Flag；Early Return，不載入 Repository；舊 Command 入口已移除 |
+| `--file` | **已完成** | 使用 `options.FilePath` 建立 JSONRepository；支援預設及自訂路徑 |
 
 核心型別與函式（以最新 `main.go` 為準）：
 
@@ -156,12 +143,12 @@ func parseCommand(args []string) (CLICommand, error)
 func printHelp(w io.Writer)
 func runCLI(command CLICommand, service *todo.Service, w io.Writer) error
 func runApp(args []string, stdout io.Writer, stderr io.Writer) int
-func runAppWithPath(args []string, stdout io.Writer, stderr io.Writer, path string) int
+func runAppWithPath(args []string, stdout io.Writer, stderr io.Writer, defaultPath string) int
 ```
 
 - `runApp()` 保持原簽章，轉呼叫 `runAppWithPath(args, stdout, stderr, "todos.json")`；正式環境與整合測試走同一段邏輯，以不同路徑隔離資料。
-- `runAppWithPath()` 先 `parseCommand()`；若為 `--help`，呼叫 `printHelp(stdout)` 並直接回傳 `0`，其他命令才建立 `storage.NewJSONRepository(path)`、`todo.NewServiceWithRepository(repo)`、執行 `runCLI()`。解析、讀檔或執行錯誤寫入 stderr，回傳 Exit Code `1`；成功回傳 `0`。
-- `parseCommand()` 僅支援 `--help`，保留 `CLICommand{Name: "--help"}`（方案 A），多餘引數回傳 `too many arguments`，`help` 與 `-h` 仍回傳 `unknown command`。`usage` 為 Raw String Literal 常數，`printHelp(w io.Writer)` 輸出完整說明及結尾換行（規格為 `fmt.Fprintln(w, usage)` 或等效方式）。本階段不處理 Writer Error，留待統一改善。
+- `runAppWithPath()` 先 `parseAppOptions(args, defaultPath)`；若 `options.Help` 為 true，呼叫 `printHelp(stdout)` 並直接回傳 `0`。其他情況將 Remaining Args 交給 `parseCommand()`，成功後建立 `storage.NewJSONRepository(options.FilePath)`、`todo.NewServiceWithRepository(repo)`、執行 `runCLI()`。解析、讀檔或執行錯誤寫入 stderr，回傳 Exit Code `1`；成功回傳 `0`。
+- `parseCommand()` 僅接受 `list/add/done/delete/search`；`--help` 不再是合法 Command，`help`／`-h` 亦不支援。`todo -- --help` 與 `todo --file work.json -- --help` 回傳 `unknown command`；`todo add "--help"` 則將其作為標題。`usage` 為 Raw String Literal，包含兩種 Usage、Global Flags、五種命令、Examples 與非法用法；`printHelp()` 使用 `fmt.Fprintln(w, usage)`。Writer Error 暫不處理。
 - 最新 `parseAppOptions()` 已使用 `flag.NewFlagSet("todo", flag.ContinueOnError)`、`io.Discard`、`StringVar`／`BoolVar`、注入 `defaultPath`、`errors.Is(err, flag.ErrHelp)`、`fs.Visit()` 辨識 File Presence、`strings.TrimSpace()` 驗證有效路徑、`options.Help` 驗證衝突與剩餘參數；回傳 `fs.Args()`。錯誤訊息已統一為 `file path cannot be empty` 與 `--file and --help cannot be used together`。錯誤時仍回傳部分 options 與空 Slice；不要求此階段重構。
 - `main()` 有參數時呼叫 `runApp(os.Args[1:], os.Stdout, os.Stderr)` 並 `os.Exit(exitCode)`；無參數時仍執行原有 `runInteractive()`。
 - `runCLI()` 不建立 Repository、不呼叫 `os.Exit()`，只執行 Service 動作並向注入的 `io.Writer` 寫入結果。
@@ -176,7 +163,11 @@ func runAppWithPath(args []string, stdout io.Writer, stderr io.Writer, path stri
 
 - `TestPrintHelp`：以 `bytes.Buffer` 驗證完整 Help 內容及結尾 `\n`，獨立定義預期文字，不引用正式程式的 `usage` 常數。
 - `TestRunApp_Help`：合法 JSON（`[]`）、缺檔、損壞 JSON（`[{`）三個 table-driven cases，使用 `t.TempDir()`；檢查 `os.WriteFile()` 的 error、Exit Code `0`、精確 stdout、空 stderr、既有檔案原始內容不變及缺檔未被建立。損壞 JSON 案例可辨識錯誤的初始化順序，但不能單憑這些測試證明完全沒有 I/O。
-- `TestParseCommand`／`TestParseCommand_Failed` 及 `TestRunAppCommand_Error` 已新增 Help 成功、額外參數與未支援別名的對應測試；應保留既有契約。
+- `TestParseCommand` 已移除 Help 成功案例；`TestParseCommand_Failed` 驗證 `--help`／`help`／`-h` 為非法 Command；`TestRunAppCommand_Error` 保留 Help 多餘引數與未支援別名的錯誤測試。
+- `TestRunApp_FileSelection`（5 筆）：預設／自訂路徑、等號語法、`--help=false`、`-- list`，驗證 Exit Code、stdout、stderr；檔案內容不變 Assertion 延後。
+- `TestRunApp_FileIsolation`（4 筆）：寫入自訂／預設檔、Flag-like Argument、缺少自訂檔；驗證兩份 Todo 資料與輸出。
+- `TestRunApp_GlobalFlags_Error`（9 筆）：缺值、空路徑、未知 Flag、兩種衝突順序、缺 Command、Flag 在 Command 後、兩種 `-- --help` 情境；驗證錯誤與資料內容不變。損壞 JSON Error Precedence 案例延後。
+- `writeTestTodos()`／`readTestTodos()` 使用 `t.Helper()`，各 Subtest 使用 `t.TempDir()`；目前檔案不變主要採語意比較。
 - Help 測試的可選改善：在測試檔共用獨立 `expectedHelp` 常數、`errors.Is(err, os.ErrNotExist)` 取代 `os.IsNotExist`、用 `%q` 比對原始 JSON。皆非阻擋項目，不得要求重做。
 
 - `TestParseCommand`／`TestParseCommand_Failed`：搜尋合法與非法引數、保留關鍵字前後空白等。
@@ -203,7 +194,9 @@ type TodoRepository interface {
 
 ### 最近一次驗收（歷史紀錄；新提交需重新驗證）
 
-- **2026-11-27，Task 33.1.3.3 結案**：最新獨立提交 `main_test.go` 修正三筆 Shell 引號案例與 Struct Assertion；本次更新課程紀錄時，已重新執行 20 筆 Parser 測試及完整三個 Package 回歸測試，全部通過（Go 1.23.2 暫存副本，原專案 `go 1.25.5` 未修改）。Task 33.1.4.1 已介紹但尚未提交實作。
+- **2026-12-03，第 5 堂依學員決定結案**：Task 33.1.4.1、33.1.4.2 已驗收；Task 33.1.4.3 提交 18 筆整合測試，剩餘補測延後。更新本文件時已使用原 ZIP 搭配最新獨立 `main.go`／`main_test.go` 在 Go 1.23.2 暫存副本實際執行 `go test -count=1 ./...`（三個 Package 全通過）、`go vet ./...`（無異常）、`gofmt -l main.go main_test.go`（無輸出）；僅暫存副本調整 `go.mod`，未修改原始程式。原專案 Go 1.25.5 仍需本機確認。先前課堂記錄的手動 Mutation Testing 已驗證路徑注入錯誤可被測試偵測，本次更新未重跑 Mutation。
+
+- **2026-11-27，Task 33.1.3.3 結案**：最新獨立提交 `main_test.go` 修正三筆 Shell 引號案例與 Struct Assertion；本次更新課程紀錄時，已重新執行 20 筆 Parser 測試及完整三個 Package 回歸測試，全部通過（Go 1.23.2 暫存副本，原專案 `go 1.25.5` 未修改）。當時 Task 33.1.4.1 已介紹但尚未提交實作（2026-12-03 已完成）。
 
 - **2026-11-25，Task 33.1.3.2**：第二次 Parser Review 核心邏輯通過（7/8 項，剩餘錯誤訊息統一）。前次課堂回覆記錄獨立 Parser 測試 18/18 通過，使用當時錯誤文字，未執行 Go 1.25.5 完整專案測試；本次更新紀錄僅核對最新原始碼，未重跑測試。正式 20 筆 Table-driven Tests 尚待學員實作。
 
@@ -257,7 +250,7 @@ type TodoRepository interface {
 - **Task 20 — Repository 注入 Service**：`NewServiceWithRepository()`、`Save()`、Fake Repository；處理 `nil`、Load Error、Save Error，並在 Load／Save 邊界 Clone 防止共用 Backing Array。認知「Save 過」不代表記憶體自動隔離。
 - **Task 21 — `AddAndSave()`**：改成候選資料先持久化、成功才提交的模式；儲存失敗時保留原始狀態，錯誤使用 `%w`。學員正確解釋 Slice Ownership、`candidate` 與 Repository 傳入 Clone 的差異。早期版本曾在最末提交時額外 Clone，屬安全但冗餘；**目前最新程式碼是 `s.todos = candidate`**。這套模式不等於 Mutex 並發安全、檔案原子寫入或 SQL Transaction。
 
-### 第 5 堂｜CLI Application（Task 22–33.1.3.3）【已完成項目；Task 33.1.4.1 待實作】
+### 第 5 堂｜CLI Application（Task 22–33.1.4.3）【依學員決定結案；剩餘補測延後】
 
 - **Task 22–24 — CLI 與輸出測試**：`os.Args`、`list` 子命令、空參數防護；`printTodos(w io.Writer, ...)` 搭配 `fmt.Fprintf`，在測試使用 `bytes.Buffer`。理解 `*bytes.Buffer` 實作 `io.Writer`，並用 table-driven tests 比對空清單、未完成、已完成與多筆資料的精確輸出。
 - **Task 25 — Fake Repository**：使用 Fake 提供可預期的 Todo 資料，避免 CLI 單元測試依賴真實 JSON 檔案。
@@ -284,6 +277,10 @@ type TodoRepository interface {
 - **Task 33.1.3.2 — Parser Refactoring**：最新提交修正全部核心邏輯；`Visit` 僅辨識 File Presence，路徑驗證移出 Callback，使用 `options.Help` 與 `errors.Is`。已討論 Closure 的 `return` 不會離開外層函式，以及 Value／Presence 差異。核心邏輯驗收通過，兩個錯誤訊息已於 Task 33.1.3.3 統一；命名及 Early Return 風格非阻擋項目。
 - **Task 33.1.3.3 — Table-driven Tests（已結案）**：完成 20 筆測試及回歸驗收；理解多回傳值測試、Struct comparability、`reflect.DeepEqual` 與 `slices.Equal` 對 nil／空 Slice 的差異、Shell 引號與實際 `os.Args` 的區別、Error Contract 與 Test Coupling。三題思考已回答及檢討；理解部分回傳值不一定為 Zero Value，以及 `io.Reader` 的有效部分結果契約。
 
+- **Task 33.1.4.1 — Application Integration（已驗收）**：完成 `parseAppOptions()`、錯誤處理、Help Early Return、Remaining Args、`options.FilePath` 注入與原有 Service／CLI 流程。三題已回答：學員理解 `--` 後 Help 可能繞過原有衝突檢查；已補充 `remaining` 為 Slice。理解 Parser Unit Tests 無法辨識 Application 路徑使用錯誤；整合測試需同時檢查目標檔新增及非目標檔不變，並保留原資料、驗證 ID／Title／Done。
+- **Task 33.1.4.2 — Help Contract Migration（已驗收）**：學員選方案 B，移除 Command Parser 的舊 Help 分支，維持職責分離；正確區分 Intentional Contract Change 與 Regression。第三題已檢討：`todo --help` 不進 `parseCommand()`；`todo -- --help` 及 `todo add "--help"` 均進入，分別報錯及新增標題。已更新 Help 文件與獨立 Test Oracle，補齊 Usage、Examples 及衝突說明。
+- **Task 33.1.4.3 — Global Flags Integration Tests（核心完成，學員同意結案）**：新增 5+4+9 筆測試及 Test Helper。思考題 1 已檢討：兩檔內容相同時 File Selection 可能誤通過，錯寫預設檔也可能正常回傳 0，需檔案狀態 Assertion 偵測。思考題 2 正確理解 Test Isolation／Independence、順序依賴；思考題 3 全對：改用 `defaultPath` 時 Parser／Error／Help PASS，File Selection／Isolation FAIL。先前課堂記錄的手動 Mutation Testing 偵測到 5 筆 Subtest 失敗（自訂讀取 2 筆、自訂寫入 3 筆）；重新引入舊 Help Command 時，合法 JSON 的 Error Tests 無法單獨辨識錯誤初始化順序。已學 Mutation Testing、Killed／Survived Mutant、Test Fixture 差異性、Semantic／Byte Comparison、`t.Helper()`。File Selection 狀態 Assertion 與損壞 JSON Error Precedence 未補，依學員決定延期，不得當成下次作業。
+
 ---
 
 ## 五、教學與 Code Review 約定
@@ -305,8 +302,8 @@ type TodoRepository interface {
 | 2    | Error Handling              | `%w`、`errors.Is/As`、Sentinel／Custom Error、I/O 錯誤                                                                      | 完成                       |
 | 3    | Struct 與 Method            | Pointer／Value Receiver、Constructor、Service                                                                               | 完成                       |
 | 4    | Interface 與 DI             | Small Interface、Repository Pattern、JSONRepository                                                                         | 完成                       |
-| 5    | CLI Application             | `os.Args`、`flag/FlagSet`、stdout／stderr、Exit Code、`add/list/done/delete/search`、Help Command                         | **進行中，下一步 Task 33.1.4.1** |
-| 6    | 擴充 Todo Domain            | `time.Time`、Custom Type、`const/iota`、驗證、排序、Priority、Due Date、Created Time、Filter                                | 未開始                     |
+| 5    | CLI Application             | `os.Args`、`flag/FlagSet`、stdout／stderr、Exit Code、`add/list/done/delete/search`、Help Command                         | **結案（剩餘補測延後）** |
+| 6    | 擴充 Todo Domain            | `time.Time`、Custom Type、`const/iota`、驗證、排序、Priority、Due Date、Created Time、Filter                                | **下次開課起點**            |
 | 7    | SQLite                      | `database/sql`、Query／QueryRow／Exec／Scan、SQLiteRepository                                                               | 未開始                     |
 | 8    | SQL Transaction 與 Relation | Migration、Foreign Key、Transaction、1:N／N:M、Tags                                                                         | 未開始                     |
 | 9    | REST API                    | `net/http`、Handler／ServeMux、JSON、HTTP Method／Status Code                                                               | 未開始                     |
@@ -318,9 +315,9 @@ type TodoRepository interface {
 
 ## 七、跨次續課的重要提醒
 
-- **唯一待辦起點**：Task 33.1.4.1 — 實作 Application Integration。直接依第二節實作或 Review `runAppWithPath()`；三題本階段思考題尚未回答。Task 33.1.3.3 已結案，不重做 Parser 測試或 Error Contract 思考題。
-- **最新檔案優先**：本次 ZIP 的 `main.go` 已包含正確 Parser 錯誤訊息，但尚未整合；2026-11-27 最後一次獨立提交的 `main_test.go` 已通過 Parser 測試與回歸驗證，優先於 ZIP 舊測試檔。若下次提供新檔，應核對並以新檔為準。
+- **唯一續課起點**：第 6 堂 — 擴充 Todo Domain。直接依第二節開課，先檢查最新 Domain 與 Service 程式碼。第 5 堂已依學員決定結案，不重做已回答的九題思考題或延期測試。
+- **最新檔案優先**：2026-12-03 獨立提交的 `main.go` 已完成 Global Flags 與 Help 整合；`main_test.go` 已包含 18 筆新增整合測試。原 ZIP 較舊，若下次提供新檔，應核對並以新檔為準。
 - **歷史決策不要重問**：Task 29 Command Struct 的取捨、Task 30 `parsePositiveID`／Clone／錯誤傳遞、Task 31 Shell 參數契約、`printTodos()` 共用、CQS、`t.TempDir()`、Wrapper；Task 32.1 Help 初始化順序、保留 `--help` 名稱、`io.Writer` 注入、Raw String Literal、獨立 Test Oracle、損壞 JSON 回歸測試、`t.Fatal`／`t.Error`；Task 33.1 AppOptions、旗標順序、Help Strict Validation、Flag Value／Presence、`flag.ErrHelp` 均已討論。
-- **Task 31 與 Task 32.1 已完成**：既有 `search` 與 `--help` 解析、執行、測試均結案；Help 不需 Repository／Service，不支援 `help`／`-h` 別名。Task 33.1 Parser 已實作但未整合，不能宣稱 CLI 已支援 `--file`。
+- **CLI 契約已整合**：`search`、`--help`、`--file` 皆可用；Help 是 Global Flag 而非 Command，不需 Repository／Service，不支援 `help`／`-h` 別名。
 - **非阻擋改善不得變成新關卡**：搜尋前後 JSON 原始位元組比對、Help 測試端共用預期文字、`errors.Is`、`%q`、早期 NotFound stdout 補充斷言、Parser 變數命名及 Early Return 等。除非新提交實際發現問題，不得要求重做已驗收工作。
-- **教學節奏**：先完成 Task 33.1.4.1 Application Integration 與 Code Review，再進入 33.1.4.2 Help Contract Migration、33.1.4.3 Integration Tests。不要直接交付完整實作，不順手修改互動模式，不跳往 SQLite／REST API。僅有本階段三題思考尚待回答。
+- **教學節奏**：從第 6 堂的新 Domain 需求及設計討論開始，一次一個小階段，不直接交付完整實作，不順手修改互動模式，不跳往 SQLite／REST API。第 5 堂剩餘補測與可選改善均延期，不是前置作業。
