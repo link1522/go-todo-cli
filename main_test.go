@@ -122,11 +122,6 @@ func TestParseCommand(t *testing.T) {
 				Args: []string{"  Learn Go  "},
 			},
 		},
-		{
-			name:   "help command",
-			args:   []string{"--help"},
-			wanted: CLICommand{Name: "--help"},
-		},
 	}
 
 	for _, tt := range tests {
@@ -266,9 +261,9 @@ func TestParseCommand_Failed(t *testing.T) {
 		},
 
 		{
-			name:         "help too many arguments",
-			args:         []string{"--help", "list"},
-			errorMessage: "too many arguments",
+			name:         "--help unknown",
+			args:         []string{"--help"},
+			errorMessage: "unknown command",
 		},
 		{
 			name:         "help unknown",
@@ -276,7 +271,7 @@ func TestParseCommand_Failed(t *testing.T) {
 			errorMessage: "unknown command",
 		},
 		{
-			name:         "h unknown",
+			name:         "-h unknown",
 			args:         []string{"-h"},
 			errorMessage: "unknown command",
 		},
@@ -1014,14 +1009,44 @@ func TestRunApp_Search_Failed(t *testing.T) {
 	}
 }
 
-const expectedHelp = `Usage: todo <command> [arguments]
+const expectedHelp = `Usage:
+  todo [global flags] <command> [arguments]
+  todo --help
+
+Global Flags:
+  --file <path>      Specify the todo data file (default: todos.json)
+  --help             Show this help message
+
+  Global flags must be specified before the command.
+  The --file and --help flags are mutually exclusive
+  and cannot be used together.
 
 Commands:
   list               List all todos
   add <title>        Add a new todo
   done <id>          Mark a todo as done
   delete <id>        Delete a todo
-  search <keyword>   Search todos` + "\n"
+  search <keyword>   Search todos
+
+Examples:
+  todo list
+  todo add "Buy groceries"
+  todo done 1
+  todo delete 2
+  todo search "groceries"
+
+  # Use a custom data file
+  todo --file work.json list
+  todo --file work.json add "Review code"
+
+  # Show help
+  todo --help
+
+  # Invalid usage: mutually exclusive flags
+  todo --file work.json --help
+
+  # Invalid usage: global flag after the command
+  todo list --file work.json` + "\n"
 
 func TestPrintHelp(t *testing.T) {
 	var buf bytes.Buffer

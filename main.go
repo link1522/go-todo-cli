@@ -23,18 +23,25 @@ func main() {
 	os.Exit(exitCode)
 }
 
-func runAppWithPath(args []string, stdout io.Writer, stderr io.Writer, path string) int {
-	command, err := parseCommand(args)
+func runAppWithPath(args []string, stdout io.Writer, stderr io.Writer, defaultPath string) int {
+	options, remaining, err := parseAppOptions(args, defaultPath)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if command.Name == "--help" {
+
+	if options.Help {
 		printHelp(stdout)
 		return 0
 	}
 
-	repo := storage.NewJSONRepository(path)
+	command, err := parseCommand(remaining)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+
+	repo := storage.NewJSONRepository(options.FilePath)
 	service, err := todo.NewServiceWithRepository(repo)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -195,14 +202,44 @@ func printTodos(w io.Writer, todos []todo.Todo) {
 	}
 }
 
-const usage = `Usage: todo <command> [arguments]
+const usage = `Usage:
+  todo [global flags] <command> [arguments]
+  todo --help
+
+Global Flags:
+  --file <path>      Specify the todo data file (default: todos.json)
+  --help             Show this help message
+
+  Global flags must be specified before the command.
+  The --file and --help flags are mutually exclusive
+  and cannot be used together.
 
 Commands:
   list               List all todos
   add <title>        Add a new todo
   done <id>          Mark a todo as done
   delete <id>        Delete a todo
-  search <keyword>   Search todos`
+  search <keyword>   Search todos
+
+Examples:
+  todo list
+  todo add "Buy groceries"
+  todo done 1
+  todo delete 2
+  todo search "groceries"
+
+  # Use a custom data file
+  todo --file work.json list
+  todo --file work.json add "Review code"
+
+  # Show help
+  todo --help
+
+  # Invalid usage: mutually exclusive flags
+  todo --file work.json --help
+
+  # Invalid usage: global flag after the command
+  todo list --file work.json`
 
 func printHelp(w io.Writer) {
 	fmt.Fprintln(w, usage)
@@ -264,11 +301,6 @@ func parseCommand(args []string) (CLICommand, error) {
 	}
 
 	switch args[0] {
-	case "--help":
-		if len(args) > 1 {
-			return CLICommand{}, errors.New("too many arguments")
-		}
-		return CLICommand{Name: "--help"}, nil
 	case "list":
 		if len(args) > 1 {
 			return CLICommand{}, errors.New("too many arguments")
