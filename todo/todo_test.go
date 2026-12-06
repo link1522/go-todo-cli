@@ -550,3 +550,65 @@ func TestTodo_Matches(t *testing.T) {
 		t.Error("''(empty string) must be matched")
 	}
 }
+
+func TestPriority_IsValid(t *testing.T) {
+	tests := []struct {
+		name        string
+		priorityNum int
+		wantValid   bool
+	}{
+		{
+			name:        "Low",
+			priorityNum: 0,
+			wantValid:   true,
+		},
+		{
+			name:        "Medium",
+			priorityNum: 1,
+			wantValid:   true,
+		},
+		{
+			name:        "High",
+			priorityNum: 2,
+			wantValid:   true,
+		},
+		{
+			name:        "-1",
+			priorityNum: -1,
+		},
+		{
+			name:        "3",
+			priorityNum: 3,
+		},
+		{
+			name:        "999",
+			priorityNum: 999,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			priority := Priority(tt.priorityNum)
+
+			if got := priority.IsValid(); got != tt.wantValid {
+				t.Errorf("IsValid() = %t, want %t", got, tt.wantValid)
+			}
+		})
+	}
+}
+
+func TestNewTodo_DefaultPriority(t *testing.T) {
+	todo := NewTodo(1, "test")
+
+	if todo.Priority != PriorityLow {
+		t.Errorf("default priority should be %d", PriorityLow)
+	}
+}
+
+func TestTodo_ZeroValuePriority(t *testing.T) {
+	var todo Todo
+
+	if todo.Priority != PriorityLow {
+		t.Errorf("expected PriorityLow, got %d", todo.Priority)
+	}
+}

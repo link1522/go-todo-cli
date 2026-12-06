@@ -7,9 +7,10 @@ import (
 )
 
 type Todo struct {
-	ID    int    `json:"id"`
-	Title string `json:"title"`
-	Done  bool   `json:"done"`
+	ID       int      `json:"id"`
+	Title    string   `json:"title"`
+	Done     bool     `json:"done"`
+	Priority Priority `json:"priority"`
 }
 
 func (todo *Todo) MarkDone() {
@@ -24,9 +25,10 @@ func (todo *Todo) Matches(keyword string) bool {
 
 func NewTodo(id int, title string) Todo {
 	return Todo{
-		ID:    id,
-		Title: title,
-		Done:  false,
+		ID:       id,
+		Title:    title,
+		Done:     false,
+		Priority: PriorityLow,
 	}
 }
 
@@ -87,4 +89,16 @@ func (e *TodoNotFoundError) Error() string {
 
 func (e *TodoNotFoundError) Unwrap() error {
 	return ErrTodoNotFound
+}
+
+type Priority int
+
+const (
+	PriorityLow Priority = iota
+	PriorityMedium
+	PriorityHigh
+)
+
+func (p Priority) IsValid() bool {
+	return p >= PriorityLow && p <= PriorityHigh
 }
