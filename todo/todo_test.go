@@ -3,6 +3,7 @@ package todo
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -611,4 +612,216 @@ func TestTodo_ZeroValuePriority(t *testing.T) {
 	if todo.Priority != PriorityLow {
 		t.Errorf("expected PriorityLow, got %d", todo.Priority)
 	}
+}
+
+func TestValidationError_Error(t *testing.T) {
+	tests := []struct {
+		name            string
+		validationError *ValidationError
+		wantedMsg       string
+	}{
+		{
+			name:            "NilErrors",
+			validationError: &ValidationError{},
+			wantedMsg:       "invalid todo",
+		},
+		{
+			name:            "EmptyErrors",
+			validationError: &ValidationError{Errors: []FieldError{}},
+			wantedMsg:       "invalid todo",
+		},
+		{
+			name: "SingleFieldError",
+			validationError: &ValidationError{
+				Errors: []FieldError{
+					{
+						Field:  "priority",
+						Value:  Priority(-1),
+						Reason: "invalid priority",
+					},
+				},
+			},
+			wantedMsg: "invalid todo: priority: invalid priority",
+		},
+		{
+			name: "MultipleFieldErrors",
+			validationError: &ValidationError{
+				Errors: []FieldError{
+					{
+						Field:  "id",
+						Value:  -1,
+						Reason: "must be positive",
+					},
+					{
+						Field:  "title",
+						Value:  "",
+						Reason: "cannot be blank",
+					},
+					{
+						Field:  "priority",
+						Value:  Priority(-1),
+						Reason: "invalid priority",
+					},
+				},
+			},
+			wantedMsg: "invalid todo: id: must be positive; title: cannot be blank; priority: invalid priority",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			errMsg := tt.validationError.Error()
+			if tt.wantedMsg != errMsg {
+				t.Errorf("expected msg: %q, got %q", tt.wantedMsg, errMsg)
+			}
+		})
+	}
+}
+
+func TestValidationError_Is(t *testing.T) {
+	tests := []struct {
+		name     string
+		err      error
+		target   error
+		expected bool
+	}{
+		{
+			name:     "*ValidationError is ErrInvalidTodo",
+			err:      &ValidationError{},
+			target:   ErrInvalidTodo,
+			expected: true,
+		},
+		{
+			name:     "*ValidationError is not ErrTodoNotFound",
+			err:      &ValidationError{},
+			target:   ErrTodoNotFound,
+			expected: false,
+		},
+		{
+			name:     "Wrapped ValidationError is ErrInvalidTodo",
+			err:      fmt.Errorf("service failed: %w", &ValidationError{}),
+			target:   ErrInvalidTodo,
+			expected: true,
+		},
+		{
+			name:     "Wrapped ValidationError is not ErrTodoNotFound",
+			err:      fmt.Errorf("service failed: %w", &ValidationError{}),
+			target:   ErrTodoNotFound,
+			expected: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := errors.Is(tt.err, tt.target); got != tt.expected {
+				t.Errorf("errors.Is(%v, %v) = %t, want %t",
+					tt.err, tt.target, got, tt.expected)
+			}
+		})
+	}
+}
+
+func TestValidationError_As(t *testing.T) {
+	tests := []struct {
+		name      string
+		wantedErr *ValidationError
+		gotErr    error
+	}{
+		{
+			name: "DirectError",
+			wantedErr: &ValidationError{
+				Errors: []FieldError{
+					{
+						Field:  "id",
+						Value:  -1,
+						Reason: "must be positive",
+					},
+					{
+						Field:  "title",
+						Value:  "",
+						Reason: "cannot be blank",
+					},
+					{
+						Field:  "priority",
+						Value:  Priority(-1),
+						Reason: "invalid priority",
+					},
+				},
+			},
+			gotErr: &ValidationError{
+				Errors: []FieldError{
+					{
+						Field:  "id",
+						Value:  -1,
+						Reason: "must be positive",
+					},
+					{
+						Field:  "title",
+						Value:  "",
+						Reason: "cannot be blank",
+					},
+					{
+						Field:  "priority",
+						Value:  Priority(-1),
+						Reason: "invalid priority",
+					},
+				},
+			},
+		},
+		{
+			name: "WrappedError",
+			wantedErr: &ValidationError{
+				Errors: []FieldError{
+					{
+						Field:  "id",
+						Value:  -1,
+						Reason: "must be positive",
+					},
+					{
+						Field:  "title",
+						Value:  "",
+						Reason: "cannot be blank",
+					},
+					{
+						Field:  "priority",
+						Value:  Priority(-1),
+						Reason: "invalid priority",
+					},
+				},
+			},
+			gotErr: fmt.Errorf("service error: %w", &ValidationError{
+				Errors: []FieldError{
+					{
+						Field:  "id",
+						Value:  -1,
+						Reason: "must be positive",
+					},
+					{
+						Field:  "title",
+						Value:  "",
+						Reason: "cannot be blank",
+					},
+					{
+						Field:  "priority",
+						Value:  Priority(-1),
+						Reason: "invalid priority",
+					},
+				},
+			}),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var validationErr *ValidationError
+			if !errors.As(tt.gotErr, &validationErr) {
+				t.Fatal("cannot convert error to ValidationError")
+			}
+
+			if !reflect.DeepEqual(validationErr.Errors, tt.wantedErr.Errors) {
+				t.Error("expected the original ValidationError")
+			}
+		})
+	}
+
 }
