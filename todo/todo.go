@@ -91,6 +91,37 @@ func (e *TodoNotFoundError) Unwrap() error {
 	return ErrTodoNotFound
 }
 
+var ErrInvalidTodo = errors.New("invalid todo")
+
+type FieldError struct {
+	Field  string
+	Value  any
+	Reason string
+}
+
+type ValidationError struct {
+	Errors []FieldError
+}
+
+func (e *ValidationError) Error() string {
+	fieldErrors := make([]string, 0, len(e.Errors))
+	for _, err := range e.Errors {
+		msg := fmt.Sprintf("%s: %s", err.Field, err.Reason)
+		fieldErrors = append(fieldErrors, msg)
+	}
+
+	resultMsg := ErrInvalidTodo.Error()
+	if len(fieldErrors) > 0 {
+		resultMsg += ": "
+	}
+
+	return resultMsg + strings.Join(fieldErrors, "; ")
+}
+
+func (e *ValidationError) Unwrap() error {
+	return ErrInvalidTodo
+}
+
 type Priority int
 
 const (
