@@ -23,6 +23,42 @@ func (todo *Todo) Matches(keyword string) bool {
 	return strings.Contains(title, keyword)
 }
 
+func (todo *Todo) Validate() error {
+	fieldErrors := []FieldError{}
+
+	if todo.ID <= 0 {
+		fieldErrors = append(fieldErrors, FieldError{
+			Field:  "id",
+			Value:  todo.ID,
+			Reason: "must be positive",
+		})
+	}
+
+	if strings.TrimSpace(todo.Title) == "" {
+		fieldErrors = append(fieldErrors, FieldError{
+			Field:  "title",
+			Value:  todo.Title,
+			Reason: "cannot be blank",
+		})
+	}
+
+	if !todo.Priority.IsValid() {
+		fieldErrors = append(fieldErrors, FieldError{
+			Field:  "priority",
+			Value:  todo.Priority,
+			Reason: "invalid priority",
+		})
+	}
+
+	if len(fieldErrors) == 0 {
+		return nil
+	}
+
+	return &ValidationError{
+		Errors: fieldErrors,
+	}
+}
+
 func NewTodo(id int, title string) Todo {
 	return Todo{
 		ID:       id,
