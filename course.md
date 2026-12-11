@@ -1,8 +1,8 @@
 # Go Todo 專案實作課程｜教學規則與續課紀錄
 
-> 最後整理：2026-12-08  
-> **目前進度：Task 6.2.1–6.2.5 已完成。**  
-> **下次起點：第 6 堂 — Task 6.2.6 — Todo.Validate() Implementation。**
+> 最後整理：2026-12-11  
+> **目前進度：Task 6.2.1–6.2.6 已完成（6/11，54.5%）。Task 6.2.7 已介紹，尚待作答及實作。**  
+> **下次起點：第 6 堂 — Task 6.2.7 — Domain Validation Unit Tests。**
 
 本文件是跨對話續課的**唯一有效進度索引**。請以「下次上課」段落為最新指引；下方「已完成任務」是學習履歷，不是待辦清單。除非當次程式碼出現與新任務直接相關的問題，**不得要求重新完成第 1–5 堂已驗收或經學員同意延後的內容**。
 
@@ -20,19 +20,91 @@
 4.  先說明為什麼需要修改，再給任務、提示、函式簽章或部分 Skeleton；**不要直接交付整個任務的完整答案**。
 5.  每階段完成後簡述學到了什麼、專案變化與下一步。已回答的思考題不要重問。
 
-## 二、下次上課：第 6 堂 — Task 6.2.6 — Todo.Validate() Implementation（唯一有效的續課入口）
+## 二、下次上課：第 6 堂 — Task 6.2.7 — Domain Validation Unit Tests（唯一有效的續課入口）
 
 ### 開場與教學範圍
 
-2026-12-08 已完成 Domain Validation、Error Contract、Error Aggregation 的設計討論、Error Contract 實作與單元測試 Review。學員要求下次直接從 **Task 6.2.6 — Todo.Validate() Implementation** 開始。不得重新進行 Task 6.1 或 Task 6.2.1–6.2.5 的設計討論、思考題或整組測試作業。
+2026-12-11 已完成 `Todo.Validate()` 實作與 Code Review，Task 6.2.6 正式結案。學員指定下次從 **Task 6.2.7 — Domain Validation Unit Tests** 開始。不得重新進行 Task 6.1、6.2.1–6.2.6 的設計討論、思考題或已驗收作業。
 
-開課先核對最新 `todo/todo.go` 與 `todo/todo_test.go`。2026-12-08 的獨立提交比當日課前 `go-todo-cli.zip` 新，應優先採用；本次僅更新 `course.md`，未重新打包 ZIP 或修改 Go 檔案。若下次只提供舊 ZIP，不能假定其中已包含本日 Error Contract 與測試；應以最新檔案核對，缺少新檔時明確說明。Service 與 JSON Repository 留待後續階段檢查與修改。
+開課先核對最新 `todo/todo.go` 與 `todo/todo_test.go`。2026-12-11 獨立提交的 `todo.go` 比本次 `go-todo-cli.zip` 新，已包含 `Validate()`；ZIP 內 `todo_test.go` 已確認包含 Task 6.2.5 修正後的 `if !reflect.DeepEqual(...)`，但尚無正式 `TestTodo_Validate`。本次只更新 `course.md`，未重新打包 ZIP 或修改 Go 檔案。若下次只提供舊 ZIP，不可假定已有 `Validate()`；應以最新原始碼核對，缺少新檔時說明，不將已結案任務重新列為作業。
 
-**Task 6.2.5 已結案**：2026-12-08 學員確認已修正 `reflect.DeepEqual()` 的反向 Assertion。下次不得再提醒此修正、要求補交修正版或重做本任務；直接進入 Task 6.2.6。此次未取得修正後原始碼，亦未重新執行測試。
+Task 6.2.6 的兩項非阻擋改善：區域變數 `errors` 改名為 `fieldErrors`（避免 Variable Shadowing）；`len(strings.TrimSpace(todo.Title)) <= 0` 可簡化為 `strings.TrimSpace(todo.Title) == ""`。兩者均非功能錯誤，無須補交修正版才能續課。
 
-### Task 6.2.6 — Todo.Validate() Implementation（本次起點）
+### Task 6.2.7 — Domain Validation Unit Tests（本次起點）
 
-修改範圍：`todo/todo.go`。先請學員依下列已定案規格自行實作，不直接給完整答案；若已提交實作則直接 Code Review。
+本階段已於 2026-12-11 介紹學習目標、測試案例與 Assertion 契約，但學員尚未回答三題思考題或提交測試。下次先從思考題開始；若已有新提交則直接 Code Review，已作答的題目不重問。不要直接提供完整答案。
+
+學習重點：Boundary Value Analysis、Equivalence Partitioning、Error Contract Testing、Side Effect Testing、Test Oracle、Regression Testing。
+
+修改範圍：`todo/todo_test.go`。新增 `TestTodo_Validate(t *testing.T)`，採 Table-driven Tests 與 `t.Run()`。建議 Skeleton：
+
+```go
+tests := []struct {
+    name       string
+    todo       Todo
+    wantErrors []FieldError
+}{
+    // TODO
+}
+```
+
+#### 測試案例（12 筆）
+
+| # | Test Case | ID | Title | Priority | 預期錯誤欄位 |
+|---|---|---|---|---|---|
+| 1 | Valid Low | 1 | `"Go"` | Low | 無 |
+| 2 | Valid Medium | 1 | `"Go"` | Medium | 無 |
+| 3 | Valid High | 1 | `"Go"` | High | 無 |
+| 4 | Valid Padded Title | 1 | `" Go "` | Low | 無 |
+| 5 | Zero ID | 0 | `"Go"` | Low | id |
+| 6 | Negative ID | -1 | `"Go"` | Low | id |
+| 7 | Empty Title | 1 | `""` | Low | title |
+| 8 | Blank Title | 1 | `"   "` | Low | title |
+| 9 | Whitespace Title | 1 | `"\t\n"` | Low | title |
+| 10 | Below Min Priority | 1 | `"Go"` | -1 | priority |
+| 11 | Above Max Priority | 1 | `"Go"` | 3 | priority |
+| 12 | Multiple Errors | -1 | `"   "` | 999 | id、title、priority |
+
+Done 欄位分別安排 `true`／`false`，兩者皆合法。Priority 的合法邊界為 0、2；非法相鄰值為 -1、3。ID 邊界為 -1、0、1。Title 需涵蓋空字串、全空白及帶前後空白的合法內容。
+
+#### Assertion 與驗收契約
+
+- 合法 Todo：明確驗證 `err == nil`。
+- 非法 Todo：驗證 `err != nil`、`errors.Is(err, ErrInvalidTodo)`、`errors.As(err, &validationErr)`，再比對 Errors Length、Field、Value、Reason、Order；Value 必須保留原始值及 Dynamic Type（`int`／`string`／`Priority`）。可用 `reflect.DeepEqual()` 比對獨立建立的完整 `[]FieldError`。前置條件失敗時應避免繼續解參照 nil。
+- 所有案例（合法與非法）皆需驗證 Non-Mutation Contract：呼叫前保存 `before := tt.todo`，呼叫後檢查整個 Todo 不變。現有四欄皆可比較，可直接比較 Struct。不要漏掉合法但 Title 有前後空白的案例。
+- Task 6.2.5 已有 `Error()`／`Unwrap()` 專屬測試，本階段不必重複建立整套 Error Message 測試。
+- 學員自行完成後提交 `todo_test.go`，以最新檔案 Code Review 並執行專屬測試及全專案回歸測試。驗收後才進入 Task 6.2.8。
+
+#### 思考題（尚未作答；下次先從此處開始）
+
+假設未來有人把 Title 驗證改為：
+
+```go
+todo.Title = strings.TrimSpace(todo.Title)
+if todo.Title == "" {
+    // append FieldError
+}
+```
+
+原始輸入：
+
+```go
+Todo{
+    ID:       1,
+    Title:    " Learn Go ",
+    Priority: PriorityLow,
+}
+```
+
+1. 如果測試只驗證 `err == nil`，這筆測試會 PASS 還是 FAIL？
+2. 這個修改違反了哪一個 Domain Contract？
+3. 應該增加什麼 Assertion，才能偵測到這個問題？
+
+本階段仍不修改 Constructor、Service、Parser 或 Repository，也不新增時間欄位。
+
+### Task 6.2.6 — Todo.Validate() Implementation（已完成；歷史規格供查閱）
+
+修改範圍為 `todo/todo.go`。以下是已驗收的實作契約，不再要求學員重做。
 
 ```go
 func (t *Todo) Validate() error {
@@ -61,14 +133,14 @@ func (t *Todo) Validate() error {
 invalid todo: id: must be positive; title: cannot be blank; priority: invalid priority
 ```
 
-驗收：檢查上述行為、非 Mutation、Typed Nil、既有 Error Contract 與回歸測試。學員完成後提交 `todo.go`；本階段不要求先撰寫新的 Validate 專屬單元測試，該項屬下一階段。
+驗收：檢查上述行為、非 Mutation、Typed Nil、既有 Error Contract 與回歸測試。學員已提交 `todo.go` 並結案；正式 Validate 專屬單元測試屬 Task 6.2.7。
 
-### Task 6.2 後續順序（尚未開始）
+### Task 6.2 進度與後續順序
 
 | Task | 主題 | 狀態 |
 |---|---|---|
-| 6.2.6 | Todo.Validate() Implementation | 下次起點；已介紹規格，尚未提交實作 |
-| 6.2.7 | Domain Validation Unit Tests | 未開始 |
+| 6.2.6 | Todo.Validate() Implementation | 已完成；Code Review 通過 |
+| 6.2.7 | Domain Validation Unit Tests | 下次起點；已介紹，思考題及實作尚未完成 |
 | 6.2.8 | Constructor Validation Design | 未開始 |
 | 6.2.9 | Service Validation | 未開始 |
 | 6.2.10 | Repository Validation | 未開始 |
@@ -148,14 +220,14 @@ invalid todo: id: must be positive; title: cannot be blank; priority: invalid pr
 
 ------------------------------------------------------------------------
 
-## 三、目前專案現況（第 6 堂 Task 6.2.6 實作前）
+## 三、目前專案現況（第 6 堂 Task 6.2.7 實作前）
 
 ### 檔案與模組
 
 - Module：`todo-cli`。原專案 `go.mod` 宣告 `go 1.25.5`；先前測試環境為 Go 1.23.2，僅在**暫存副本**調整版本以執行驗證，未修改原始 `go.mod`。
 - `main.go`、`main_test.go`：**2026-12-03 的獨立提交為最新版本**，優先於原 `go-todo-cli.zip` 中舊檔。`main.go` 已整合 Global Flags 與完成 Help Migration；`main_test.go` 包含 20 筆 Parser 測試及 18 筆新增整合測試。下次以實際最新檔案為準。
-- `todo/todo.go`：2026-12-08 最新獨立提交已新增 `ErrInvalidTodo`、`FieldError{Field string, Value any, Reason string}`、`ValidationError{Errors []FieldError}` 及 `Error()`／`Unwrap()`；`Todo.Validate()` 尚未實作。`Todo` 仍為 `ID`、`Title`、`Done`、`Priority` 四欄；`PriorityLow=0`、`PriorityMedium=1`、`PriorityHigh=2`，`Priority.IsValid()` 已有。`NewTodo(id, title) Todo` 簽章不變，預設 Low。尚未在 Service／Repository 強制驗證。
-- `todo/todo_test.go`：2026-12-08 最後獨立提交已有 `TestTodo_ZeroValuePriority`、`TestValidationError_Error`（4 案例）、`TestValidationError_Is`（4 案例）、`TestValidationError_As`（Direct／Wrapped 2 案例）。As 測試已用 `t.Fatal()`、獨立 Expected Value、正確 Dynamic Type；學員已確認修正 `reflect.DeepEqual` 的反向 Assertion，Task 6.2.5 已結案。
+- `todo/todo.go`：2026-12-11 最新獨立提交保留 `ErrInvalidTodo`、`FieldError{Field string, Value any, Reason string}`、`ValidationError{Errors []FieldError}` 及 `Error()`／`Unwrap()`；`Todo.Validate()` 已實作並驗收：獨立驗證 ID、Title、Priority，依序收集 FieldError，保留原值及型別，不修改 Todo，無錯誤回傳 nil，有錯誤回傳 `*ValidationError`。`Todo` 仍為 `ID`、`Title`、`Done`、`Priority` 四欄；`PriorityLow=0`、`PriorityMedium=1`、`PriorityHigh=2`，`Priority.IsValid()` 已有。`NewTodo(id, title) Todo` 簽章不變，預設 Low。尚未在 Service／Repository 強制驗證。
+- `todo/todo_test.go`：2026-12-08 最後獨立提交已有 `TestTodo_ZeroValuePriority`、`TestValidationError_Error`（4 案例）、`TestValidationError_Is`（4 案例）、`TestValidationError_As`（Direct／Wrapped 2 案例）。As 測試已用 `t.Fatal()`、獨立 Expected Value、正確 Dynamic Type；學員已確認修正 `reflect.DeepEqual` 的反向 Assertion，本次 ZIP 內也已核對修正存在。Task 6.2.5 已結案；正式 `TestTodo_Validate` 尚未提交。
 - `todo/service.go`、`todo/service_test.go`：Service、Repository 注入、狀態一致性。
 - `storage/JSONRepository.go`：JSON 解碼尚未加入 Priority 合法性檢查；缺少 `priority` 欄位的舊 JSON 會因 Go Zero Value 解碼為 `PriorityLow`。
 - `todo/repository.go`、`todo/stats.go`、`todo/stats_test.go`：介面與統計服務。
@@ -208,6 +280,8 @@ func runAppWithPath(args []string, stdout io.Writer, stderr io.Writer, defaultPa
 
 ### 最新測試涵蓋範圍
 
+- `TestTodo_Validate` 尚未加入正式專案；Task 6.2.6 Review 的額外驗收測試僅為暫存測試，不能代替學員於 Task 6.2.7 的實作。
+
 - `TestValidationError_Error`：nil Slice、空 Slice、單一／多個欄位錯誤，共四筆；完整比對訊息。
 - `TestValidationError_Is`：直接及 `%w` 包裝後的 ValidationError，分別驗證 `ErrInvalidTodo`（true）、`ErrTodoNotFound`（false），共四筆。
 - `TestValidationError_As`：直接與包裝後的錯誤，共兩筆；使用 `t.Fatal()` 防止前置條件失敗後解參照 nil，並以 `reflect.DeepEqual` 比對獨立的完整欄位資料及順序。學員已確認修正反向 Assertion；本任務已結案，不再提醒或要求重修。
@@ -258,7 +332,9 @@ type TodoRepository interface {
 
 ### 最近一次驗收（歷史紀錄；新提交需重新驗證）
 
-- **2026-12-08，Task 6.2.4–6.2.5**：Error Contract 實作審查通過。測試修正版已補 Direct Error、`t.Fatal()`、正確 Value 型別、獨立 Expected Value；兩個 As Subtest 因條件判斷反向而會失敗。前次課堂回覆記錄在 Go 1.23.2 暫存副本加入 `!` 後全三個 Package 的測試、`go vet`、`gofmt` 通過。學員其後確認已修正該 Assertion，Task 6.2.5 已結案。本次僅更新文件，未取得修正後原始碼、重新執行測試或修改原始碼。原專案 Go 1.25.5 尚未重新驗證。依學員指定直接續課 Task 6.2.6，不再提醒該修正。
+- **2026-12-11，Task 6.2.6 結案**：最新獨立提交 `todo.go` 原始碼規格驗收 11/11，兩處 Go Idiomatic 建議為非阻擋改善。前次課堂回覆記錄在 Go 1.23.2 暫存副本使用最新 `todo.go`，10 筆額外驗收測試、`go test -count=1 ./...`、`go vet ./...` 及 `gofmt` 均通過；原專案 Go 1.25.5 未驗證，額外測試未加入正式專案。本次只更新課程文件，未重新執行測試、修改 Go 原始碼或打包 ZIP。下次直接進入 Task 6.2.7。
+
+- **2026-12-08，Task 6.2.4–6.2.5**：Error Contract 實作審查通過。測試修正版已補 Direct Error、`t.Fatal()`、正確 Value 型別、獨立 Expected Value；兩個 As Subtest 因條件判斷反向而會失敗。前次課堂回覆記錄在 Go 1.23.2 暫存副本加入 `!` 後全三個 Package 的測試、`go vet`、`gofmt` 通過。學員其後確認已修正該 Assertion，Task 6.2.5 已結案。本次僅更新文件，未取得修正後原始碼、重新執行測試或修改原始碼。原專案 Go 1.25.5 尚未重新驗證。當時依學員指定直接續課 Task 6.2.6（現已結案），不再提醒該修正。
 
 - **2026-12-03，第 5 堂依學員決定結案**：Task 33.1.4.1、33.1.4.2 已驗收；Task 33.1.4.3 提交 18 筆整合測試，剩餘補測延後。更新本文件時已使用原 ZIP 搭配最新獨立 `main.go`／`main_test.go` 在 Go 1.23.2 暫存副本實際執行 `go test -count=1 ./...`（三個 Package 全通過）、`go vet ./...`（無異常）、`gofmt -l main.go main_test.go`（無輸出）；僅暫存副本調整 `go.mod`，未修改原始程式。原專案 Go 1.25.5 仍需本機確認。先前課堂記錄的手動 Mutation Testing 已驗證路徑注入錯誤可被測試偵測，本次更新未重跑 Mutation。
 
@@ -330,7 +406,7 @@ type TodoRepository interface {
 - **測試與 Review**：`TestPriority_IsValid` 覆蓋 0、1、2 為合法及 -1、3、999 為非法；`TestNewTodo_DefaultPriority` 驗證 Constructor 預設 Low。Review 通過；`t.Run`／`wantValid` 命名是非阻擋改善；`TestTodo_ZeroValuePriority` 已於後續提交補齊，不是下次前置作業。
 - **驗收紀錄**：前次 Review 回報在 Go 1.23.2 暫存副本（僅調整副本 `go.mod` 版本宣告）執行三個 Package 測試全部通過；原專案 `go.mod` 仍宣告 Go 1.25.5。本次更新課程文件未重新執行測試，這是前次 Review 的驗收紀錄。
 
-### 第 6 堂｜Domain Validation（Task 6.2.1–6.2.5）【已完成】
+### 第 6 堂｜Domain Validation（Task 6.2.1–6.2.6）【已完成】
 
 - **Task 6.2.1 — Domain Validation Design**：學員選 C，集中提供 `Todo.Validate() error`，而非各 Service／Repository 重複欄位驗證或只回傳 bool；保留 `Priority.IsValid()` 供組合。已學 Domain Invariant、Parsing vs. Validation、Single Source of Truth、Composition、定義與執行驗證的責任分離。
 - **Task 6.2.2 — Validation Error Design**：學員選 C，Custom Error Type + Sentinel Error，便於 `errors.Is` 分類及 `errors.As` 取得結構化資料；Domain 不依賴 HTTP，未來 Handler 才映射 HTTP Status Code。選 Collect All Errors（B），減少使用者反覆修正與 API 往返。已討論 Fail Fast 適用於相依檢查、身分與權限等；`errors.Join()` 可聚合錯誤但 `errors.As()` 只取得第一個匹配項。Receiver 初答 Pointer，經說明 Mutation、Method Set 與複製成本後於下一階段定案。
@@ -338,7 +414,7 @@ type TodoRepository interface {
 - **Task 6.2.4 — Validation Error Implementation**：學員已實作 `ErrInvalidTodo = errors.New("invalid todo")`、`FieldError{Field string, Value any, Reason string}`、`ValidationError{Errors []FieldError}`，以及 Pointer Receiver 的 `Error() string`／`Unwrap() error`。單一錯誤格式 `invalid todo: priority: invalid priority`，多錯誤依 Slice 順序使用 `; ` 連接，nil／空 Errors Slice 皆輸出 `invalid todo`；Value 不輸出至訊息，`Unwrap()` 回傳 Sentinel。Code Review 通過。`ErrInvalidTodo.Error()` 取代重複字串、Slice Preallocation 為選配改善，不得阻擋續課。`FieldError` 不需實作 error Interface。
 - **Task 6.2.5 — Validation Error Unit Tests**：初稿缺 Direct Error、`t.Error()` 後可能解參照 nil、Expected Value 與 Actual 共享資料。修正版已加入 Direct／Wrapped table-driven tests、`t.Fatal()`、獨立 Expected Value、`Priority(-1)`／`""` 等正確型別、簡化 Is Assertion。學員已確認完成 `if !reflect.DeepEqual(...)` 修正，本任務已結案，不再列為下次作業。已討論 Test Oracle Independence、Pointer Identity vs. Data Equality、`t.Error` vs. `t.Fatal`。
 - **Struct Comparability 思考題（已解說，不再要求作答）**：學員表示不知道，要求教師直接解答。對兩個相同 FieldError（Value 為 `[]string{"go", "cli"}`），`a == b` 和 `slices.Equal([]FieldError{a}, []FieldError{b})` 皆可編譯但會 Runtime Panic；`reflect.DeepEqual(a, b)` 回傳 true。已解說 Static／Dynamic Type、Go 1.20 起 comparable constraint 的例外、Struct 可比較但不嚴格可比較、Reflection 深度比較。`slices.Equal` 在 Go 1.21 起為標準函式庫。未將教師解答記成學員自行答對。
-- **Task 6.2.6 預習**：已介紹規格、Collect All Errors 執行流程及 Typed Nil（nil Pointer 裝入 error Interface 後不等於 nil）；尚未提交 Validate 實作。下次直接從本任務開始。
+- **Task 6.2.6 — Todo.Validate() Implementation**：2026-12-11 學員已提交並通過 Code Review。實作 Pointer Receiver、Collect All Errors、固定 ID → Title → Priority 順序、保留原值與 Dynamic Type、Validation ≠ Normalization、明確回傳 nil 避免 Typed Nil，並維持 Error Contract。已說明 Variable Shadowing、Nil Slice 可 append 及直接比較空字串的 Go 慣例，均不要求重新提交。下次進入 Task 6.2.7。
 
 ### 第 5 堂｜CLI Application（Task 22–33.1.4.3）【依學員決定結案；剩餘補測延後】
 
@@ -416,7 +492,7 @@ type TodoRepository interface {
 | 3    | Struct 與 Method            | Pointer／Value Receiver、Constructor、Service                                                                               | 完成                                     |
 | 4    | Interface 與 DI             | Small Interface、Repository Pattern、JSONRepository                                                                         | 完成                                     |
 | 5    | CLI Application             | `os.Args`、`flag/FlagSet`、stdout／stderr、Exit Code、`add/list/done/delete/search`、Help Command                           | **結案（剩餘補測延後）**                 |
-| 6    | 擴充 Todo Domain            | `time.Time`、Custom Type、`const/iota`、驗證、排序、Priority、Due Date、Created Time、Filter                                | **進行中；下次 Task 6.2.6** |
+| 6    | 擴充 Todo Domain            | `time.Time`、Custom Type、`const/iota`、驗證、排序、Priority、Due Date、Created Time、Filter                                | **進行中；下次 Task 6.2.7** |
 | 7    | SQLite                      | `database/sql`、Query／QueryRow／Exec／Scan、SQLiteRepository                                                               | 未開始                                   |
 | 8    | SQL Transaction 與 Relation | Migration、Foreign Key、Transaction、1:N／N:M、Tags                                                                         | 未開始                                   |
 | 9    | REST API                    | `net/http`、Handler／ServeMux、JSON、HTTP Method／Status Code                                                               | 未開始                                   |
@@ -428,9 +504,9 @@ type TodoRepository interface {
 
 ## 七、跨次續課的重要提醒
 
-- **唯一續課起點**：第 6 堂 — **Task 6.2.6 — Todo.Validate() Implementation**。Task 6.1、6.2.1–6.2.5 已完成，不再提醒 6.2.5 的 Assertion 修正；不重問設計或 Comparability 思考題，也不要求重做第 5 堂延期測試。依第二節核對最新檔案後直接實作或 Review。
-- **最新檔案優先**：2026-12-08 獨立提交的 `todo.go`／`todo_test.go` 優先於課前 ZIP；本次只更新課程文件，未整合 ZIP。2026-12-03 獨立提交的 `main.go` 已完成 Global Flags 與 Help 整合；`main_test.go` 已包含 18 筆新增整合測試。原 ZIP 較舊，若下次提供新檔，應核對並以新檔為準。
+- **唯一續課起點**：第 6 堂 — **Task 6.2.7 — Domain Validation Unit Tests**。Task 6.1、6.2.1–6.2.6 已完成，不再提醒 6.2.5 的 Assertion 修正或要求重做 Validate；不重問已完成的設計或 Comparability 思考題，也不要求重做第 5 堂延期測試。依第二節核對最新檔案後，從尚未作答的三題思考題開始，再實作或 Review。
+- **最新檔案優先**：2026-12-11 獨立提交的 `todo.go` 已含 `Validate()`，優先於課前 ZIP；本次 ZIP 的 `todo_test.go` 已確認 Task 6.2.5 的修正，尚無正式 `TestTodo_Validate`。本次只更新課程文件，未整合 ZIP。2026-12-03 獨立提交的 `main.go` 已完成 Global Flags 與 Help 整合；`main_test.go` 已包含 18 筆新增整合測試。原 ZIP 較舊，若下次提供新檔，應核對並以新檔為準。
 - **歷史決策不要重問**：Task 29 Command Struct 的取捨、Task 30 `parsePositiveID`／Clone／錯誤傳遞、Task 31 Shell 參數契約、`printTodos()` 共用、CQS、`t.TempDir()`、Wrapper；Task 32.1 Help 初始化順序、保留 `--help` 名稱、`io.Writer` 注入、Raw String Literal、獨立 Test Oracle、損壞 JSON 回歸測試、`t.Fatal`／`t.Error`；Task 33.1 AppOptions、旗標順序、Help Strict Validation、Flag Value／Presence、`flag.ErrHelp` 均已討論。
 - **CLI 契約已整合**：`search`、`--help`、`--file` 皆可用；Help 是 Global Flag 而非 Command，不需 Repository／Service，不支援 `help`／`-h` 別名。
 - **非阻擋改善不得變成新關卡**：搜尋前後 JSON 原始位元組比對、Help 測試端共用預期文字、`errors.Is`、`%q`、早期 NotFound stdout 補充斷言、Parser 變數命名及 Early Return 等。除非新提交實際發現問題，不得要求重做已驗收工作。
-- **教學節奏**：從 Task 6.2.6 的 `Todo.Validate()` 實作開始，一次一個小階段，不直接交付完整實作，不順手修改互動模式，不跳往 SQLite／REST API。第 5 堂剩餘補測與可選改善均延期，不是前置作業。
+- **教學節奏**：從 Task 6.2.7 的 Domain Validation Unit Tests 思考題及實作開始，一次一個小階段，不直接交付完整實作，不順手修改互動模式，不跳往 SQLite／REST API。第 5 堂剩餘補測與可選改善均延期，不是前置作業。
