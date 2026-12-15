@@ -825,3 +825,221 @@ func TestValidationError_As(t *testing.T) {
 	}
 
 }
+
+func TestTodo_Validate(t *testing.T) {
+	tests := []struct {
+		name       string
+		todo       Todo
+		wantErrors []FieldError
+	}{
+		{
+			name: "ValidLow",
+			todo: Todo{
+				ID:       1,
+				Title:    "Go",
+				Priority: PriorityLow,
+			},
+			wantErrors: []FieldError{},
+		},
+		{
+			name: "ValidMedium",
+			todo: Todo{
+				ID:       1,
+				Title:    "Go",
+				Priority: PriorityMedium,
+				Done:     true,
+			},
+			wantErrors: []FieldError{},
+		},
+		{
+			name: "ValidHigh",
+			todo: Todo{
+				ID:       1,
+				Title:    "Go",
+				Priority: PriorityHigh,
+			},
+			wantErrors: []FieldError{},
+		},
+		{
+			name: "ValidPaddedTitle",
+			todo: Todo{
+				ID:       1,
+				Title:    " Go ",
+				Priority: PriorityLow,
+				Done:     true,
+			},
+			wantErrors: []FieldError{},
+		},
+		{
+			name: "ZeroID",
+			todo: Todo{
+				ID:       0,
+				Title:    "Go",
+				Priority: PriorityLow,
+			},
+			wantErrors: []FieldError{
+				{
+					Field:  "id",
+					Value:  0,
+					Reason: "must be positive",
+				},
+			},
+		},
+		{
+			name: "NegativeID",
+			todo: Todo{
+				ID:       -1,
+				Title:    "Go",
+				Priority: PriorityLow,
+				Done:     true,
+			},
+			wantErrors: []FieldError{
+				{
+					Field:  "id",
+					Value:  -1,
+					Reason: "must be positive",
+				},
+			},
+		},
+		{
+			name: "EmptyTitle",
+			todo: Todo{
+				ID:       1,
+				Title:    "",
+				Priority: PriorityLow,
+			},
+			wantErrors: []FieldError{
+				{
+					Field:  "title",
+					Value:  "",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+		{
+			name: "BlankTitle",
+			todo: Todo{
+				ID:       1,
+				Title:    "     ",
+				Priority: PriorityLow,
+				Done:     true,
+			},
+			wantErrors: []FieldError{
+				{
+					Field:  "title",
+					Value:  "     ",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+		{
+			name: "WhitespaceTitle",
+			todo: Todo{
+				ID:       1,
+				Title:    "\t\n",
+				Priority: PriorityLow,
+			},
+			wantErrors: []FieldError{
+				{
+					Field:  "title",
+					Value:  "\t\n",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+		{
+			name: "BelowMinPriority",
+			todo: Todo{
+				ID:       1,
+				Title:    "Go",
+				Priority: -1,
+				Done:     true,
+			},
+			wantErrors: []FieldError{
+				{
+					Field:  "priority",
+					Value:  Priority(-1),
+					Reason: "invalid priority",
+				},
+			},
+		},
+		{
+			name: "AboveMaxPriority",
+			todo: Todo{
+				ID:       1,
+				Title:    "Go",
+				Priority: 3,
+			},
+			wantErrors: []FieldError{
+				{
+					Field:  "priority",
+					Value:  Priority(3),
+					Reason: "invalid priority",
+				},
+			},
+		},
+		{
+			name: "MultipleErrors",
+			todo: Todo{
+				ID:       -1,
+				Title:    "   ",
+				Priority: 999,
+			},
+			wantErrors: []FieldError{
+				{
+					Field:  "id",
+					Value:  -1,
+					Reason: "must be positive",
+				},
+				{
+					Field:  "title",
+					Value:  "   ",
+					Reason: "cannot be blank",
+				},
+				{
+					Field:  "priority",
+					Value:  Priority(999),
+					Reason: "invalid priority",
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			before := tt.todo
+
+			err := tt.todo.Validate()
+
+			if before != tt.todo {
+				t.Fatalf("todo before validate is %v, got %v", before, tt.todo)
+			}
+
+			if len(tt.wantErrors) == 0 {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+			} else {
+				if err == nil {
+					t.Fatal("expected field errors")
+				}
+
+				if !errors.Is(err, ErrInvalidTodo) {
+					t.Errorf("expected error: %v, got %v", ErrInvalidTodo, err)
+				}
+
+				var validationError *ValidationError
+				if !errors.As(err, &validationError) {
+					t.Fatalf("expected error: %v, got %v", validationError, err)
+				}
+				if validationError == nil {
+					t.Fatalf("expected validationError is not nil")
+				}
+
+				if !reflect.DeepEqual(validationError.Errors, tt.wantErrors) {
+					t.Errorf("expected %+v, got %+v", tt.wantErrors, validationError.Errors)
+				}
+			}
+		})
+	}
+}
