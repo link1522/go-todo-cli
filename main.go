@@ -114,7 +114,11 @@ func runInteractive() {
 		switch parts[0] {
 		case "add":
 			if len(parts) > 1 {
-				todos = todo.AddTodo(todos, parts[1], nextID)
+				todos, err = todo.AddTodo(todos, parts[1], nextID)
+				if err != nil {
+					fmt.Println("新增失敗:", err)
+					continue
+				}
 				nextID++
 
 				if !save(todos) {

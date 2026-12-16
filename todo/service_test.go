@@ -14,7 +14,10 @@ func TestTodoService_NextID(t *testing.T) {
 
 	wantedNextId := 8
 	wantedNextTitle := "bbbb"
-	next := service.Add(wantedNextTitle)
+	next, err := service.Add(wantedNextTitle)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
 
 	if next.ID != wantedNextId {
 		t.Errorf("expected id %d, got %d", wantedNextId, next.ID)
@@ -262,7 +265,11 @@ func TestTodoService_WithRepo(t *testing.T) {
 		t.Errorf("expected %v, got %v", initTodos, got)
 	}
 
-	service.Add("cccc")
+	_, err = service.Add("cccc")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
 	err = service.Save()
 	if err != nil {
 		t.Errorf("got error: %v", err)

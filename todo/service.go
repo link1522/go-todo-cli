@@ -27,11 +27,15 @@ func NewServiceWithRepository(repo TodoRepository) (*Service, error) {
 	return &Service{todos: slices.Clone(todos), repo: repo}, nil
 }
 
-func (s *Service) Add(title string) Todo {
+func (s *Service) Add(title string) (Todo, error) {
 	id := GetNextID(s.todos)
-	todo := NewTodo(id, title)
+	todo, err := NewTodo(id, title)
+	if err != nil {
+		return Todo{}, fmt.Errorf("create todo failed: %w", err)
+	}
+
 	s.todos = append(s.todos, todo)
-	return todo
+	return todo, nil
 }
 
 func (s *Service) List() []Todo {
@@ -76,12 +80,16 @@ func (s *Service) AddAndSave(title string) (Todo, error) {
 		return Todo{}, errors.New("repository not exists")
 	}
 
-	candidate := slices.Clone(s.todos)
+	id := GetNextID(s.todos)
+	newTodo, err := NewTodo(id, title)
+	if err != nil {
+		return Todo{}, fmt.Errorf("create todo failed: %w", err)
+	}
 
-	newTodo := NewTodo(GetNextID(candidate), title)
+	candidate := slices.Clone(s.todos)
 	candidate = append(candidate, newTodo)
 
-	err := s.repo.Save(slices.Clone(candidate))
+	err = s.repo.Save(slices.Clone(candidate))
 	if err != nil {
 		return Todo{}, fmt.Errorf("save todos failed: %w", err)
 	}
