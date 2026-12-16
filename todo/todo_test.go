@@ -1161,7 +1161,7 @@ func TestNewTodo_Validation(t *testing.T) {
 
 			if len(tt.wantErrors) == 0 {
 				if err != nil {
-					t.Fatalf("unexpected error: %v", tt.wantErrors)
+					t.Fatalf("unexpected error: %v", err)
 				}
 
 				if todo != tt.want {
@@ -1186,6 +1186,109 @@ func TestNewTodo_Validation(t *testing.T) {
 				if !reflect.DeepEqual(validationError.Errors, tt.wantErrors) {
 					t.Errorf("expected %v, got %v", tt.wantErrors, validationError)
 				}
+			}
+		})
+	}
+}
+
+func TestAddTodo_Validation(t *testing.T) {
+	tests := []struct {
+		name       string
+		id         int
+		title      string
+		wantErrors []FieldError
+	}{
+		{
+			name:  "InvalidID",
+			id:    -1,
+			title: "Go",
+			wantErrors: []FieldError{
+				{
+					Field:  "id",
+					Value:  -1,
+					Reason: "must be positive",
+				},
+			},
+		},
+		{
+			name:  "EmptyTitle",
+			id:    3,
+			title: "",
+			wantErrors: []FieldError{
+				{
+					Field:  "title",
+					Value:  "",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+		{
+			name:  "BlankTitle",
+			id:    3,
+			title: "  ",
+			wantErrors: []FieldError{
+				{
+					Field:  "title",
+					Value:  "  ",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+		{
+			name:  "MultipleErrors",
+			id:    -1,
+			title: "",
+			wantErrors: []FieldError{
+				{
+					Field:  "id",
+					Value:  -1,
+					Reason: "must be positive",
+				},
+				{
+					Field:  "title",
+					Value:  "",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			todos := []Todo{
+				{
+					ID:    1,
+					Title: "test",
+				},
+				{
+					ID:    2,
+					Title: "test 2",
+				},
+			}
+			before := slices.Clone(todos)
+
+			after, err := AddTodo(todos, tt.title, tt.id)
+			if err == nil {
+				t.Fatalf("expected error: %v", tt.wantErrors)
+			}
+			if !errors.Is(err, ErrInvalidTodo) {
+				t.Errorf("expected %v, got %v", ErrInvalidTodo, err)
+			}
+
+			var validationError *ValidationError
+			if !errors.As(err, &validationError) {
+				t.Fatalf("expected %v, got %v", validationError, err)
+			}
+			if !reflect.DeepEqual(tt.wantErrors, validationError.Errors) {
+				t.Errorf("expected %v, got %v", tt.wantErrors, validationError.Errors)
+			}
+
+			if !slices.Equal(before, after) {
+				t.Errorf("expected %v, got %v", before, after)
+			}
+
+			if !slices.Equal(before, todos) {
+				t.Errorf("expected %v, got %v", before, todos)
 			}
 		})
 	}

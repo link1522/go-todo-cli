@@ -2,6 +2,7 @@ package todo
 
 import (
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -232,6 +233,7 @@ type fakeRepository struct {
 	todos     []Todo
 	loadError error
 	saveError error
+	saveCalls int
 }
 
 func (r *fakeRepository) Load() ([]Todo, error) {
@@ -242,6 +244,7 @@ func (r *fakeRepository) Load() ([]Todo, error) {
 }
 
 func (r *fakeRepository) Save(todos []Todo) error {
+	r.saveCalls++
 	if r.saveError != nil {
 		return r.saveError
 	}
@@ -760,5 +763,162 @@ func TestTodoService_DeleteAndSave_ServiceWithoutRepo(t *testing.T) {
 	got := service.List()
 	if !slices.Equal(initTodos, got) {
 		t.Errorf("expected %v, got %v", initTodos, got)
+	}
+}
+
+func TestTodoService_Add_Validation(t *testing.T) {
+	tests := []struct {
+		name       string
+		title      string
+		wantErrors []FieldError
+	}{
+		{
+			name:  "EmptyTitle",
+			title: "",
+			wantErrors: []FieldError{
+				{
+					Field:  "title",
+					Value:  "",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+		{
+			name:  "blankTitle",
+			title: "  ",
+			wantErrors: []FieldError{
+				{
+					Field:  "title",
+					Value:  "  ",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+	}
+
+	defaultTodo := Todo{}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			initial := []Todo{
+				{ID: 7, Title: "aaaa"},
+			}
+			service := NewService(initial)
+
+			before := service.List()
+
+			todo, err := service.Add(tt.title)
+			if err == nil {
+				t.Fatal("expected error")
+			}
+
+			if !errors.Is(err, ErrInvalidTodo) {
+				t.Errorf("expected %v, got %v", ErrInvalidTodo, err)
+			}
+
+			var validationError *ValidationError
+			if !errors.As(err, &validationError) {
+				t.Fatalf("expected %v, got %v", validationError, err)
+			}
+			if !reflect.DeepEqual(tt.wantErrors, validationError.Errors) {
+				t.Errorf("expected %v, got %v", tt.wantErrors, validationError.Errors)
+			}
+
+			if todo != defaultTodo {
+				t.Errorf("expected %v, got %v", defaultTodo, todo)
+			}
+
+			after := service.List()
+			if !slices.Equal(before, after) {
+				t.Errorf("expected %v, got %v", before, after)
+			}
+		})
+	}
+}
+
+func TestTodoService_AddAndSave_Validation(t *testing.T) {
+	tests := []struct {
+		name       string
+		title      string
+		wantErrors []FieldError
+	}{
+		{
+			name:  "EmptyTitle",
+			title: "",
+			wantErrors: []FieldError{
+				{
+					Field:  "title",
+					Value:  "",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+		{
+			name:  "blankTitle",
+			title: "  ",
+			wantErrors: []FieldError{
+				{
+					Field:  "title",
+					Value:  "  ",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+	}
+
+	defaultTodo := Todo{}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			initial := []Todo{
+				{ID: 7, Title: "aaaa"},
+			}
+			fakeRepo := fakeRepository{todos: initial}
+			service, err := NewServiceWithRepository(&fakeRepo)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			beforeService := service.List()
+			beforeRepo := slices.Clone(fakeRepo.todos)
+
+			todo, err := service.AddAndSave(tt.title)
+			if err == nil {
+				t.Fatal("expected error")
+			}
+
+			if !errors.Is(err, ErrInvalidTodo) {
+				t.Errorf("expected %v, got %v", ErrInvalidTodo, err)
+			}
+
+			var validationError *ValidationError
+			if !errors.As(err, &validationError) {
+				t.Fatalf("expected %v, got %v", validationError, err)
+			}
+			if !reflect.DeepEqual(tt.wantErrors, validationError.Errors) {
+				t.Errorf("expected %v, got %v", tt.wantErrors, validationError.Errors)
+			}
+
+			if todo != defaultTodo {
+				t.Errorf("expected %v, got %v", defaultTodo, todo)
+			}
+
+			list := service.List()
+			if !slices.Equal(list, initial) {
+				t.Errorf("expected %v, got %v", initial, list)
+			}
+
+			if !slices.Equal(beforeService, service.List()) {
+				t.Errorf("expected %v, got %v", beforeService, service.List())
+			}
+
+			if !slices.Equal(beforeRepo, fakeRepo.todos) {
+				t.Errorf("expected %v, got %v", beforeRepo, fakeRepo.todos)
+			}
+
+			if fakeRepo.saveCalls != 0 {
+				t.Errorf("expected 0, got %d", fakeRepo.saveCalls)
+			}
+		})
 	}
 }
