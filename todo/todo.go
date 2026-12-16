@@ -59,17 +59,28 @@ func (todo *Todo) Validate() error {
 	}
 }
 
-func NewTodo(id int, title string) Todo {
-	return Todo{
+func NewTodo(id int, title string) (Todo, error) {
+	todo := Todo{
 		ID:       id,
 		Title:    title,
 		Done:     false,
 		Priority: PriorityLow,
 	}
+
+	if err := todo.Validate(); err != nil {
+		return Todo{}, err
+	}
+
+	return todo, nil
 }
 
-func AddTodo(todos []Todo, title string, id int) []Todo {
-	return append(todos, NewTodo(id, title))
+func AddTodo(todos []Todo, title string, id int) ([]Todo, error) {
+	todo, err := NewTodo(id, title)
+	if err != nil {
+		return todos, err
+	}
+
+	return append(todos, todo), nil
 }
 
 func CompleteTodo(todos []Todo, id int) bool {

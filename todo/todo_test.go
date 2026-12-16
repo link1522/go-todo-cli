@@ -40,7 +40,10 @@ func TestAddTodo(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := AddTodo(tt.todos, tt.title, tt.id)
+			got, err := AddTodo(tt.todos, tt.title, tt.id)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
 
 			if len(got) != tt.wantLen {
 				t.Fatalf("expected %d todos, got %d", tt.wantLen, len(got))
@@ -510,7 +513,10 @@ func TestTodo_MarkDone(t *testing.T) {
 func TestNewTodo(t *testing.T) {
 	id := 1
 	title := "test"
-	todo := NewTodo(id, title)
+	todo, err := NewTodo(id, title)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
 
 	if todo.ID != id {
 		t.Errorf("expected ID: %d, got %d", id, todo.ID)
@@ -599,7 +605,10 @@ func TestPriority_IsValid(t *testing.T) {
 }
 
 func TestNewTodo_DefaultPriority(t *testing.T) {
-	todo := NewTodo(1, "test")
+	todo, err := NewTodo(1, "test")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
 
 	if todo.Priority != PriorityLow {
 		t.Errorf("default priority should be %d", PriorityLow)
