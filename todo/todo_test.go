@@ -1052,3 +1052,141 @@ func TestTodo_Validate(t *testing.T) {
 		})
 	}
 }
+
+func TestNewTodo_Validation(t *testing.T) {
+	tests := []struct {
+		name       string
+		id         int
+		title      string
+		want       Todo
+		wantErrors []FieldError
+	}{
+		{
+			name:  "ValidTodo",
+			id:    1,
+			title: "Go",
+			want: Todo{
+				ID:       1,
+				Title:    "Go",
+				Done:     false,
+				Priority: PriorityLow,
+			},
+		},
+		{
+			name:  "ValidPaddedTitle",
+			id:    1,
+			title: " Go ",
+			want: Todo{
+				ID:       1,
+				Title:    " Go ",
+				Done:     false,
+				Priority: PriorityLow,
+			},
+		},
+		{
+			name:  "ZeroID",
+			id:    0,
+			title: "Go",
+			want:  Todo{},
+			wantErrors: []FieldError{
+				{
+					Field:  "id",
+					Value:  0,
+					Reason: "must be positive",
+				},
+			},
+		},
+		{
+			name:  "NegativeID",
+			id:    -1,
+			title: "Go",
+			want:  Todo{},
+			wantErrors: []FieldError{
+				{
+					Field:  "id",
+					Value:  -1,
+					Reason: "must be positive",
+				},
+			},
+		},
+		{
+			name:  "EmptyTitle",
+			id:    1,
+			title: "",
+			want:  Todo{},
+			wantErrors: []FieldError{
+				{
+					Field:  "title",
+					Value:  "",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+		{
+			name:  "BlankTitle",
+			id:    1,
+			title: "  ",
+			want:  Todo{},
+			wantErrors: []FieldError{
+				{
+					Field:  "title",
+					Value:  "  ",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+		{
+			name:  "MultipleErrors",
+			id:    -1,
+			title: "",
+			want:  Todo{},
+			wantErrors: []FieldError{
+				{
+					Field:  "id",
+					Value:  -1,
+					Reason: "must be positive",
+				},
+				{
+					Field:  "title",
+					Value:  "",
+					Reason: "cannot be blank",
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			todo, err := NewTodo(tt.id, tt.title)
+
+			if len(tt.wantErrors) == 0 {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", tt.wantErrors)
+				}
+
+				if todo != tt.want {
+					t.Errorf("expected %v, got %v", tt.want, todo)
+				}
+			} else {
+				if err == nil {
+					t.Fatalf("expected error: %v", tt.wantErrors)
+				}
+
+				if todo != tt.want {
+					t.Errorf("expected %v, got %v", tt.want, todo)
+				}
+
+				if !errors.Is(err, ErrInvalidTodo) {
+					t.Errorf("expected %v, got %v", ErrInvalidTodo, err)
+				}
+				var validationError *ValidationError
+				if !errors.As(err, &validationError) {
+					t.Fatalf("expected %v, got %v", validationError, err)
+				}
+				if !reflect.DeepEqual(validationError.Errors, tt.wantErrors) {
+					t.Errorf("expected %v, got %v", tt.wantErrors, validationError)
+				}
+			}
+		})
+	}
+}
