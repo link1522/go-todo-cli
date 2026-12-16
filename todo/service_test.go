@@ -372,6 +372,12 @@ func TestTodoService_AddAndSave(t *testing.T) {
 		{ID: 1, Title: "aaaa"},
 		{ID: 2, Title: "bbbb"},
 	}
+	wantedTodo := Todo{
+		ID:       3,
+		Title:    "cccc",
+		Done:     false,
+		Priority: PriorityLow,
+	}
 	fakeRepo := fakeRepository{todos: initTodos}
 	service, err := NewServiceWithRepository(&fakeRepo)
 	if err != nil {
@@ -379,8 +385,15 @@ func TestTodoService_AddAndSave(t *testing.T) {
 	}
 
 	newTodo, err := service.AddAndSave("cccc")
+	if err != nil {
+		t.Fatal(err)
+	}
 
-	wanted := append(slices.Clone(initTodos), newTodo)
+	if newTodo != wantedTodo {
+		t.Errorf("expected %v, got %v", wantedTodo, newTodo)
+	}
+
+	wanted := append(slices.Clone(initTodos), wantedTodo)
 	got := service.List()
 
 	if !slices.Equal(wanted, got) {
@@ -394,6 +407,10 @@ func TestTodoService_AddAndSave(t *testing.T) {
 	if !slices.Equal(wanted, gotByRepo) {
 		t.Errorf("expected %v, got %v", wanted, gotByRepo)
 	}
+
+	if fakeRepo.saveCalls != 1 {
+		t.Errorf("expected 1, got %d", fakeRepo.saveCalls)
+	}
 }
 
 func TestTodoService_AddAndSaveFailed(t *testing.T) {
@@ -401,31 +418,50 @@ func TestTodoService_AddAndSaveFailed(t *testing.T) {
 		{ID: 1, Title: "aaaa"},
 		{ID: 2, Title: "bbbb"},
 	}
+	saveError := errors.New("save failed")
 	fakeRepo := fakeRepository{
 		todos:     initTodos,
-		saveError: errors.New("save failed"),
+		saveError: saveError,
 	}
 	service, err := NewServiceWithRepository(&fakeRepo)
 	if err != nil {
 		t.Fatalf("got error: %v", err)
 	}
 
-	_, err = service.AddAndSave("cccc")
+	beforeService := service.List()
+	beforeRepo := slices.Clone(fakeRepo.todos)
+
+	todo, err := service.AddAndSave("cccc")
 	if err == nil {
 		t.Error("expect got error when saving failed")
 	}
+	if !errors.Is(err, saveError) {
+		t.Errorf("expected error %v, got %v", saveError, err)
+	}
+	if errors.Is(err, ErrInvalidTodo) {
+		t.Errorf("unexpected validation error: %v", err)
+	}
+
+	defaultTodo := Todo{}
+	if defaultTodo != todo {
+		t.Errorf("expected %v, got %v", defaultTodo, todo)
+	}
 
 	got := service.List()
-	if !slices.Equal(initTodos, got) {
-		t.Errorf("expected %v, got %v", initTodos, got)
+	if !slices.Equal(beforeService, got) {
+		t.Errorf("expected %v, got %v", beforeService, got)
 	}
 
 	gotByRepo, err := service.repo.Load()
 	if err != nil {
 		t.Fatalf("got error %v", err)
 	}
-	if !slices.Equal(initTodos, gotByRepo) {
-		t.Errorf("expected %v, gotByRepo %v", initTodos, gotByRepo)
+	if !slices.Equal(beforeRepo, gotByRepo) {
+		t.Errorf("expected %v, gotByRepo %v", beforeRepo, gotByRepo)
+	}
+
+	if fakeRepo.saveCalls != 1 {
+		t.Errorf("expected 1, got %d", fakeRepo.saveCalls)
 	}
 }
 
