@@ -958,3 +958,75 @@ func TestTodoService_AddAndSave_Validation(t *testing.T) {
 		})
 	}
 }
+
+func TestNewServiceWithRepository_MultipleInvalidTodos(t *testing.T) {
+	initTodos := []Todo{
+		{ID: 1, Title: "aaaa"},
+		{ID: -2, Title: " "},
+		{ID: 3, Title: "bbbb"},
+		{ID: -3, Title: "xxxx"},
+	}
+	fakeRepo := fakeRepository{todos: initTodos}
+	service, err := NewServiceWithRepository(&fakeRepo)
+	if service != nil {
+		t.Fatalf("expected nil service, got %v", service)
+	}
+	if err == nil {
+		t.Fatal("expected CollectionValidationError")
+	}
+
+	if !errors.Is(err, ErrInvalidTodo) {
+		t.Errorf("expected ErrInvalidTodo, got %v", err)
+	}
+
+	var collectionValidationError *CollectionValidationError
+	if !errors.As(err, &collectionValidationError) {
+		t.Fatalf("expected CollectionValidationError, got %v", err)
+	}
+
+	if len(collectionValidationError.Errors) != 2 {
+		t.Fatalf("expected length of errors: 2, got %d", len(collectionValidationError.Errors))
+	}
+
+	for _, item := range collectionValidationError.Errors {
+		if item.Err == nil {
+			t.Fatalf("expected non-nil ValidationError at index %d",
+				item.Index)
+		}
+	}
+
+	firstErr := collectionValidationError.Errors[0]
+	if firstErr.Index != 1 {
+		t.Errorf("expected 1, got %d", firstErr.Index)
+	}
+	wantFirstErrors := []FieldError{
+		{
+			Field:  "id",
+			Value:  -2,
+			Reason: "must be positive",
+		},
+		{
+			Field:  "title",
+			Value:  " ",
+			Reason: "cannot be blank",
+		},
+	}
+	if !reflect.DeepEqual(wantFirstErrors, firstErr.Err.Errors) {
+		t.Errorf("expected %v, got %v", wantFirstErrors, firstErr.Err.Errors)
+	}
+
+	secondErr := collectionValidationError.Errors[1]
+	if secondErr.Index != 3 {
+		t.Errorf("expected 3, got %d", secondErr.Index)
+	}
+	wantSecondErrors := []FieldError{
+		{
+			Field:  "id",
+			Value:  -3,
+			Reason: "must be positive",
+		},
+	}
+	if !reflect.DeepEqual(wantSecondErrors, secondErr.Err.Errors) {
+		t.Errorf("expected %v, got %v", wantSecondErrors, secondErr.Err.Errors)
+	}
+}

@@ -27,6 +27,12 @@ func NewServiceWithRepository(repo TodoRepository) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	err = validateTodoCollection(todos)
+	if err != nil {
+		return nil, fmt.Errorf("validate repository todos: %w", err)
+	}
+
 	return &Service{todos: slices.Clone(todos), repo: repo}, nil
 }
 
