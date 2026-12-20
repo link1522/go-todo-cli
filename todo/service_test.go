@@ -1062,3 +1062,27 @@ func TestNewServiceWithRepository_EmptyTodos(t *testing.T) {
 		t.Errorf("expected 0, got %d", len(list))
 	}
 }
+
+func TestNewServiceWithRepository_Ownership(t *testing.T) {
+	initTodos := []Todo{
+		{ID: 1, Title: "Learn Go"},
+	}
+	fakeRepo := fakeRepository{todos: initTodos}
+	service, err := NewServiceWithRepository(&fakeRepo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if service == nil {
+		t.Fatal("service should not be nil")
+	}
+
+	fakeRepo.todos[0].Title = "Modified By Repository"
+	list := service.List()
+
+	want := []Todo{
+		{ID: 1, Title: "Learn Go"},
+	}
+	if !slices.Equal(list, want) {
+		t.Errorf("expected %v, got %v", want, list)
+	}
+}
