@@ -1030,3 +1030,26 @@ func TestNewServiceWithRepository_MultipleInvalidTodos(t *testing.T) {
 		t.Errorf("expected %v, got %v", wantSecondErrors, secondErr.Err.Errors)
 	}
 }
+
+func TestNewServiceWithRepository_EmptyTodos(t *testing.T) {
+	// Arrange
+	repo := &fakeRepository{
+		todos: []Todo{},
+	}
+
+	// Act
+	service, err := NewServiceWithRepository(repo)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if service == nil {
+		t.Fatal("service should not be nil")
+	}
+
+	list := service.List()
+	if len(list) != 0 {
+		t.Errorf("expected 0, got %d", len(list))
+	}
+}
