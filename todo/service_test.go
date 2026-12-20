@@ -299,15 +299,24 @@ func TestTodoService_WithNilRepo(t *testing.T) {
 }
 
 func TestTodoService_WithRepoLoadFailed(t *testing.T) {
-	initTodos := []Todo{
-		{ID: 1, Title: "aaaa"},
-		{ID: 2, Title: "bbbb"},
+	// Arrange
+	loadErr := errors.New("load failed")
+	fakeRepo := fakeRepository{
+		loadError: loadErr,
 	}
-	fakeRepo := fakeRepository{todos: initTodos, loadError: errors.New("Load failed")}
-	_, err := NewServiceWithRepository(&fakeRepo)
 
+	// Act
+	service, err := NewServiceWithRepository(&fakeRepo)
+
+	// Assert
+	if service != nil {
+		t.Fatal("service should be nil")
+	}
 	if err == nil {
-		t.Errorf("expected error when loading failed")
+		t.Fatal("expected error")
+	}
+	if !errors.Is(err, loadErr) {
+		t.Errorf("expected %v, got %v", loadErr, err)
 	}
 }
 
