@@ -983,6 +983,9 @@ func TestNewServiceWithRepository_MultipleInvalidTodos(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected CollectionValidationError")
 	}
+	if fakeRepo.saveCalls != 0 {
+		t.Errorf("expected 0, got %d", fakeRepo.saveCalls)
+	}
 
 	if !errors.Is(err, ErrInvalidTodo) {
 		t.Errorf("expected ErrInvalidTodo, got %v", err)
