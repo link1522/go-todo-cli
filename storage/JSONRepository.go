@@ -36,6 +36,11 @@ func (r *JSONRepository) Load() ([]todo.Todo, error) {
 		return nil, fmt.Errorf("parse %s failed: %w", r.path, err)
 	}
 
+	err = todo.ValidateTodoCollection(todos)
+	if err != nil {
+		return nil, fmt.Errorf("validate %s failed: %w", r.path, err)
+	}
+
 	return todos, nil
 }
 
