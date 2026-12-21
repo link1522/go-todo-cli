@@ -1,6 +1,8 @@
 package storage
 
 import (
+	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -87,5 +89,109 @@ func TestJSONRepository_DifferentPath(t *testing.T) {
 
 	if !slices.Equal(todos1, got1) {
 		t.Errorf("repo1 expected %v, got %v", todos1, got1)
+	}
+}
+
+func TestJSONRepository_LoadInvalidTodos(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todos.json")
+	data := `[
+    {
+        "id": 1,
+        "title": "Learn Go",
+        "done": false,
+        "priority": 0
+    },
+    {
+        "id": 0,
+        "title": "   ",
+        "done": false,
+        "priority": 99
+    },
+    {
+        "id": 3,
+        "title": "Write tests",
+        "done": true,
+        "priority": 2
+    },
+    {
+        "id": -1,
+        "title": "Read documentation",
+        "done": false,
+        "priority": 1
+    }
+]`
+	if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	jsonRepo := NewJSONRepository(path)
+
+	_, err := jsonRepo.Load()
+	if err == nil {
+		t.Fatal("expected validation error, got nil")
+	}
+
+	if !errors.Is(err, todo.ErrInvalidTodo) {
+		t.Errorf("expected %v, got %v", todo.ErrInvalidTodo, err)
+	}
+
+	var collectionValidationError *todo.CollectionValidationError
+	if !errors.As(err, &collectionValidationError) {
+		t.Fatalf("expected %v, got %v", collectionValidationError, err)
+	}
+	if collectionValidationError == nil {
+		t.Fatal("collectionValidationError should not be nil")
+	}
+	if len(collectionValidationError.Errors) != 2 {
+		t.Fatalf("expected 2, got %d", len(collectionValidationError.Errors))
+	}
+
+	firstErr := collectionValidationError.Errors[0]
+	secondErr := collectionValidationError.Errors[1]
+
+	if firstErr.Index != 1 {
+		t.Errorf("expected 1, got %d", firstErr.Index)
+	}
+	if secondErr.Index != 3 {
+		t.Errorf("expected 3, got %d", secondErr.Index)
+	}
+	if firstErr.Err == nil {
+		t.Fatalf("err should not be nil")
+	}
+	if secondErr.Err == nil {
+		t.Fatalf("err should not be nil")
+	}
+
+	wantFirstFieldErrs := []todo.FieldError{
+		{
+			Field:  "id",
+			Value:  0,
+			Reason: "must be positive",
+		},
+		{
+			Field:  "title",
+			Value:  "   ",
+			Reason: "cannot be blank",
+		},
+		{
+			Field:  "priority",
+			Value:  todo.Priority(99),
+			Reason: "invalid priority",
+		},
+	}
+	if !slices.Equal(wantFirstFieldErrs, firstErr.Err.Errors) {
+		t.Errorf("expected %v, got %v", wantFirstFieldErrs, firstErr.Err.Errors)
+	}
+
+	wantSecondFieldErrs := []todo.FieldError{
+		{
+			Field:  "id",
+			Value:  -1,
+			Reason: "must be positive",
+		},
+	}
+	if !slices.Equal(wantSecondFieldErrs, secondErr.Err.Errors) {
+		t.Errorf("expected %v, got %v", wantSecondFieldErrs, secondErr.Err.Errors)
 	}
 }
