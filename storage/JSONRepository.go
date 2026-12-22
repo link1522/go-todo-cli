@@ -45,6 +45,11 @@ func (r *JSONRepository) Load() ([]todo.Todo, error) {
 }
 
 func (r *JSONRepository) Save(todos []todo.Todo) error {
+	err := todo.ValidateTodoCollection(todos)
+	if err != nil {
+		return fmt.Errorf("validate %s failed: %w", r.path, err)
+	}
+
 	data, err := json.Marshal(todos)
 	if err != nil {
 		return fmt.Errorf("marshal todos for %q: %w", r.path, err)
