@@ -1,8 +1,8 @@
 # Go Todo 專案實作課程｜教學規則與續課紀錄
 
-> 最後整理：2026-12-22  
-> **目前進度：Task 6.2.1–6.2.10 全部完成；Task 6.2.11 — Integration & Regression Tests 已介紹課程規劃，尚未作答或實作。**  
-> **下次起點：第 6 堂 — Task 6.2.11 — Integration & Regression Tests，從 Task 6.2.11.1 — Repository Compatibility Tests 開始。**
+> 最後整理：2026-12-24  
+> **目前進度：Task 6.2.1–6.2.10、Task 6.2.11.1 全部結案；Task 6.2.11.2 已介紹教學規劃，三道思考題尚未回答，尚未實作。**  
+> **下次起點：第 6 堂 — Task 6.2.11.2 — Application Validation Integration Tests，從 6.2.11.2.1 的 Q1–Q3 設計討論開始。**
 
 本文件是跨對話續課的**唯一有效進度索引**。請以「下次上課」段落為最新指引；下方「已完成任務」是學習履歷，不是待辦清單。除非當次程式碼出現與新任務直接相關的問題，**不得要求重新完成第 1–5 堂已驗收或經學員同意延後的內容**。
 
@@ -20,46 +20,76 @@
 4.  先說明為什麼需要修改，再給任務、提示、函式簽章或部分 Skeleton；**不要直接交付整個任務的完整答案**。
 5.  每階段完成後簡述學到了什麼、專案變化與下一步。已回答的思考題不要重問。
 
-## 二、下次上課：第 6 堂 — Task 6.2.11 — Integration & Regression Tests（唯一有效的續課入口）
+## 二、下次上課：第 6 堂 — Task 6.2.11.2 — Application Validation Integration Tests（唯一有效的續課入口）
 
 ### 開場與教學範圍
 
-2026-12-22，Task 6.2.10 — Repository Validation（Load／Save、TDD Red／Green／Refactor 與 Final Code Review）已正式結案。學員指定下次從 **Task 6.2.11 — Integration & Regression Tests** 開始。課堂已介紹 Integration Tests 與三個子任務，Task 6.2.11.1 的兩道思考題尚未回答，尚未提交新測試。先從 Repository Compatibility 的設計討論開始，不重做 Load／Save／Service Validation 或已回答的 Test Helper 設計題。
+2026-12-24，Task 6.2.11.1 — Repository Compatibility Tests 已正式結案：兩道思考題已回答及檢討，三個 Regression Tests 均已提交及 Code Review。學員指定下次從 **Task 6.2.11.2 — Application Validation Integration Tests** 開始。本階段已介紹跨層 Error Propagation、測試邊界與三個教學子階段；6.2.11.2.1 的 Q1–Q3 尚未回答，尚未新增 Application Validation Tests。下次先收集學員答案及理由，再依序實作，不重做已完成的 Repository Compatibility／Load／Save／Service Validation 或 Test Helper。
 
-開課先核對最新 `storage/JSONRepository.go`、`storage/JSONRepository_test.go`、`todo/validation.go`、`todo/service.go`、`todo/todo.go`、`todo/service_test.go`、`main.go`、`main_test.go` 與 `go.mod`。本次 `go-todo-cli.zip` 已包含 2026-12-21 的 Load Validation 及 `todo/validation.go`；2026-12-22 獨立提交的兩個 Repository 檔案更新至 Save Validation 與 Test Helper，優先使用最新檔案，不得被 ZIP 舊版覆蓋。原始 `go.mod` 宣告 Go 1.25.5；課堂回報使用 Go 1.23.2 暫存副本驗收，本次僅更新課程文件及核對最新檔案，未重新執行測試。
+開課先核對最新 `main.go`、`main_test.go`、`storage/JSONRepository.go`、`storage/JSONRepository_test.go`、`todo/validation.go`、`todo/service.go`、`todo/todo.go`、`todo/service_test.go` 與 `go.mod`。本次 `go-todo-cli.zip` 已包含 2026-12-22 的 Load／Save Validation 及 Test Helper，但不包含 2026-12-24 最新獨立提交的三個 Repository Compatibility Tests；優先使用最新 `storage/JSONRepository_test.go`，不得被 ZIP 舊版覆蓋。原始 `go.mod` 宣告 Go 1.25.5；課堂回報使用 Go 1.23.2 暫存副本驗收，本次只更新文件並核對相關原始碼，未重新執行測試。
 
-### Task 6.2.11 — Integration & Regression Tests（下次開始）
+### Task 6.2.11 — Integration & Regression Tests（進行中）
 
 **目標**：確認 Domain、Service、JSONRepository 與 Application 組合後仍符合既有契約。單層測試通過並不足以保證跨層錯誤傳遞、Exit Code、stdout／stderr 或持久化狀態正確。依最新檔案確認既有覆蓋範圍，避免重複補測。
 
 | 子任務 | 主題 | 狀態 |
 |---|---|---|
-| 6.2.11.1 | Repository Compatibility Tests | 已介紹，待回答思考題與實作 |
-| 6.2.11.2 | Application Validation Integration Tests | 尚未開始 |
+| 6.2.11.1 | Repository Compatibility Tests | 已結案（5/5） |
+| 6.2.11.2 | Application Validation Integration Tests | 下次起點；6.2.11.2.1 Q1–Q3 待作答 |
 | 6.2.11.3 | Final Regression Review | 尚未開始 |
 
-子任務為本次課堂新增的教學拆分，不改變原 Task 6.2.11 的目標。
+子任務為課堂的教學拆分，不改變原 Task 6.2.11 的目標。
 
-#### Task 6.2.11.1 — Repository Compatibility Tests（首個實作階段）
+#### Task 6.2.11.1 — Repository Compatibility Tests（已完成；2026-12-24 結案）
 
-先討論 Backward Compatibility 與 Error Classification，再於 `storage/JSONRepository_test.go` 補充三個 Regression Tests。這些是既有行為的 Regression Test Backfill，不是新增功能，不要求刻意讓測試先失敗。
+**已回答的思考題（不再重問）**：Q1 — 學員正確判斷舊 JSON 缺少 Priority 時仍可通過驗證、不需 Migration；已補充新建 Struct 的 `Priority` 本身即為 `int` 的 Zero Value `0`（`PriorityLow`），不是 nil 或另行套用預設值。Q2 — 學員正確區分合法 JSON 但 Domain 資料非法與 JSON Syntax Error，提出 `%w` 保留 Error Chain；已補充 `%w` 是 Production Error Wrapping，測試應使用 `errors.Is()`／`errors.As()` 驗證分類與錯誤鏈，僅檢查 `err != nil` 可能 False Positive。
 
-| 情境 | 預期契約 |
+| 測試函式（`storage/JSONRepository_test.go`） | 已驗收契約 |
 |---|---|
-| 舊 JSON 缺少 `priority` | 成功載入、Priority 為 `PriorityLow`（0），保留其他欄位 |
-| JSON 語法錯誤 | 回傳 Parse Error，保留 JSON Syntax Error 錯誤鏈，與 Domain Validation Error 區分 |
-| JSON 檔案不存在 | 回傳空集合與 nil error |
+| `TestJSONRepository_LoadLegacyJSON` | 直接寫入兩筆缺少 `priority` 的舊 JSON；Load 成功、欄位及順序不變、Priority 皆為 `PriorityLow`；獨立 Expected Slice 與 `slices.Equal()` |
+| `TestJSONRepository_LoadMalformedJSON` | Trailing Comma；Load 回傳非 nil Error 及 nil Todos；`errors.As()` 包含 `*json.SyntaxError`；`errors.Is()` 不匹配 `todo.ErrInvalidTodo` |
+| `TestJSONRepository_LoadMissingFile` | Load 成功、空集合、Non-nil Empty Slice；`os.Stat()` 與 `errors.Is(err, os.ErrNotExist)` 確認未建立檔案 |
 
-**尚未回答的思考題（先收集學員答案，不直接給解答）**：
+已學 Backward Compatibility、Useful Zero Value、Regression Test Backfill（不要求刻意 Red）、Error Classification、Positive／Negative Assertion、Error Chain、Nil／Empty Slice、Behavioral Contract vs. Implementation Detail、Side Effect Testing、Fatal／Non-fatal Assertion。Non-nil Empty Slice 是本次額外保護的既有行為，不是所有 Repository 的通用契約。
 
-- Q1 — Backward Compatibility：舊 JSON `[ {"id":1,"title":"Learn Go","done":false} ]` 缺少 Priority。`json.Unmarshal()` 後 Priority 取得什麼值？`Todo.Validate()` 是否應通過？是否需要額外 Migration？
-- Q2 — Error Classification：JSON A `[ {"id":0,"title":"Learn Go"} ]` 與 JSON B `[ {"id":1,"title":"Learn Go",} ]`，分別會產生哪種錯誤？為什麼 Regression Test 不應只檢查 `err != nil`，還要確認錯誤型別？
+**Review 結果**：Malformed JSON 的 `syntaxError` 拼字、`expected parse error, got nil` 診斷訊息與 `%T`／`%v` 已修正；Legacy JSON 的獨立長度檢查可保留；Missing File 的 `os.Stat()` 失敗訊息可改為呈現實際錯誤（`t.Errorf("expected os.ErrNotExist, got %v", err)`），屬非阻擋改善，不要求重做。
 
-學員作答後再給測試任務、提示及驗收契約，維持 `t.TempDir()`、獨立 Expected Values、必要的 Fatal Assertion 與 `errors.Is()`／`errors.As()`。完成後執行指定測試並 Review，不先修改正式程式碼；若發現真正 Regression，再依問題進行最小修正。
+**驗收紀錄（課堂回報）**：Go 1.23.2 暫存副本中，三個 Compatibility Tests、Storage Package Regression Tests、`gofmt` 檢查均回報通過。本次文件更新已核對最新獨立提交，未重新執行測試，Go 1.25.5 尚未驗收。未宣稱本階段已完成全專案 Regression Review 或 `go vet`。
 
-#### Task 6.2.11.2 — Application Validation Integration Tests（後續規劃）
+#### Task 6.2.11.2 — Application Validation Integration Tests（下次開始）
 
-核對 `main.go` 與 `main_test.go` 的實際行為及既有測試，使用 `runAppWithPath()`、真實 JSONRepository、獨立暫存路徑與注入的 stdout／stderr 驗證跨層協作。重點為非法持久化資料不得被當成成功操作、錯誤應適當傳遞至 stderr 與非零 Exit Code，以及失敗後檔案狀態不變。具體測試案例待 6.2.11.1 完成後再逐步決定；已驗收或延期的第 5 堂內容不自動成為前置作業。
+核對 `main.go` 與 `main_test.go` 的實際行為及既有測試，使用 `runAppWithPath()`、真實 JSONRepository、`t.TempDir()` 與注入的 stdout／stderr 驗證跨層協作。重點是 Integration Testing、Error Propagation、Observable Behavior、Fail-fast、Side Effect Testing、Test Boundary，而非重測全部 Domain Invariants。已介紹 `runAppWithPath()` 的 Parser → Repository → Service → CLI 流程，以及初始化錯誤由 Application 輸出至 stderr、回傳 Exit Code 1 的路徑。已驗收或延期的第 5 堂內容不自動成為前置作業。
+
+| 子任務 | 主題 | 狀態 |
+|---|---|---|
+| 6.2.11.2.1 | Invalid Persisted Data — Read Operations | 已出題，待回答 Q1–Q3，再實作 |
+| 6.2.11.2.2 | Invalid Persisted Data — Write Operations | 尚未開始 |
+| 6.2.11.2.3 | Valid Data — Successful Operations | 尚未開始 |
+
+##### Task 6.2.11.2.1 — 尚未回答的設計思考題（下次先作答，不直接給答案）
+
+**Q1 — Error Propagation**
+
+假設 `todos.json` 包含以下合法 JSON 語法、但混有非法 Todo 的資料：
+
+```json
+[
+    {"id": 1, "title": "Learn Go", "done": false, "priority": 0},
+    {"id": 0, "title": "Write tests", "done": false, "priority": 0}
+]
+```
+
+執行 `todo list`，請學員判斷 `JSONRepository.Load()`、`NewServiceWithRepository()` 是否成功、`runCLI()` 是否會執行、Exit Code、stdout、stderr、原始 JSON 是否改變。集合中仍有一筆合法 Todo，是否應至少顯示該筆資料？為什麼？
+
+**Q2 — Testing Boundary**
+
+Application Test 使用 `var stdout, stderr bytes.Buffer` 與 `code := runAppWithPath([]string{"list"}, &stdout, &stderr, path)`。是否還能直接使用 `errors.Is()`／`errors.As()` 驗證 Domain Error？若不能，如何確認 Application 確實呈現 Domain Validation Error 而非其他錯誤？是否需要為了測試而修改 `runAppWithPath()` 的簽章，額外回傳 `error`？請說明理由。
+
+**Q3 — Test Fixture & Side Effect**
+
+若契約是 Application 執行失敗後原始檔案內容不得有任何改變，比較方案 A（`json.Unmarshal()` 後 `slices.Equal(originalTodos, actualTodos)`，實作時須處理 Unmarshal Error）與方案 B（`bytes.Equal(originalData, actualData)`）。何者較適合？另一方案可能漏掉哪些 Regression？
+
+學員回答三題後再進入 `main_test.go` 的 Read Operations Integration Test，依既有測試風格逐步提供測試規格、Fixture、提示、驗收及 Code Review，不直接交付完整實作。後續才進入 Write Operations、Valid Data 與 Final Regression Review；不得提前修改 Production Code 或直接跳至下一任務。
 
 #### Task 6.2.11.3 — Final Regression Review（後續規劃）
 
@@ -120,7 +150,7 @@
 
 **最終驗收結果（2026-12-20）**：在 Go 1.23.2 暫存副本執行 `go test -count=1 ./...`，`todo-cli`、`todo-cli/storage`、`todo-cli/todo` 三個 Package 全部通過；`go vet ./...` 通過；全專案 `gofmt -l` 無輸出。暫存副本僅將 `go.mod` 的 Go 版本調整為 1.23.2；原始專案仍宣告 Go 1.25.5，尚未以 Go 1.25.5 Toolchain 驗收。
 
-Task 6.2.9 正式結案；後續 Task 6.2.10 亦已完成。目前依序進入 Task 6.2.11 — Integration & Regression Tests。不得提前跳到 SQLite／REST API。
+Task 6.2.9 正式結案；後續 Task 6.2.10 亦已完成。Task 6.2.11.1 已結案，目前進入 Task 6.2.11.2 — Application Validation Integration Tests。不得提前跳到 SQLite／REST API。
 
 ### Task 6.2.10 — Repository Validation（已完成；2026-12-22 結案）
 
@@ -334,7 +364,7 @@ invalid todo: id: must be positive; title: cannot be blank; priority: invalid pr
 | 6.2.8 | Constructor Validation Design | 已完成；設計、實作、遷移、測試與最終 Review 結案 |
 | 6.2.9 | Service Validation | 已完成；設計、實作、初始化邊界測試及 Go 1.23.2 暫存副本驗收通過 |
 | 6.2.10 | Repository Validation | 已完成；Load、Save、Test Helper 與 Final Review 結案 |
-| 6.2.11 | Integration & Regression Tests | 下次起點；6.2.11.1 待思考題與實作 |
+| 6.2.11 | Integration & Regression Tests | 6.2.11.1 已結案；下次 6.2.11.2，Q1–Q3 待作答 |
 
 `NewTodo()`、`AddTodo()`、`Service.Add()`、`AddAndSave()` 與 Service 初始化集合驗證均已完成。Task 6.2.10 已完成 JSON Repository 的 Load／Save 驗證；Parser 只負責輸入格式及命令契約，不能取代 Domain 驗證；舊 JSON 缺少 Priority 仍須相容為 Low。依 Task 6.2.9 → 6.2.10 → 6.2.11 順序推進。
 
@@ -410,7 +440,7 @@ invalid todo: id: must be positive; title: cannot be blank; priority: invalid pr
 
 ------------------------------------------------------------------------
 
-## 三、目前專案現況（第 6 堂 Task 6.2.11 Integration & Regression Tests 即將開始）
+## 三、目前專案現況（第 6 堂 Task 6.2.11.2 Application Validation Integration Tests 即將開始）
 
 ### 檔案與模組
 
@@ -422,7 +452,7 @@ invalid todo: id: must be positive; title: cannot be blank; priority: invalid pr
 - `todo/validation.go`：2026-12-21 新增並完成 Review；包含 `IndexedTodoValidationError`、`CollectionValidationError`、`Error()`、`Unwrap() []error`、`ValidateTodoCollection()` 與 GoDoc，由 Service 及 JSONRepository 共用。
 - `todo/service_test.go`：最新 ZIP 已包含完整 Service Validation 測試。除既有 Fake Repository、Service／Save 測試外，已涵蓋 `TestNewServiceWithRepository_MultipleInvalidTodos`、`TestNewServiceWithRepository_EmptyTodos`、`TestTodoService_WithRepoLoadFailed` 與 `TestNewServiceWithRepository_Ownership`；MultipleInvalidTodos 亦確認 `saveCalls == 0`。上述初始化邊界測試均已通過 Code Review。
 - `storage/JSONRepository.go`：2026-12-22 最新獨立提交；`Load()` 在 Unmarshal 後、`Save()` 在 Marshal 前皆呼叫 `todo.ValidateTodoCollection()`，驗證失敗以 `fmt.Errorf("validate %s failed: %w", r.path, err)` 保留路徑及 Error Chain。Save 驗證失敗無寫檔副作用；舊 JSON 缺少 Priority 仍為 `PriorityLow`（0）。
-- `storage/JSONRepository_test.go`：2026-12-22 最新獨立提交；保留 Round Trip 與不同路徑測試，完成 `TestJSONRepository_LoadInvalidTodos`、`TestJSONRepository_SaveInvalidTodos_ExistingFile`、`TestJSONRepository_SaveInvalidTodos_MissingFile`，三者共用參數化 `assertCollectionValidationError()`。Repository Compatibility Tests 尚未新增。
+- `storage/JSONRepository_test.go`：2026-12-24 最新獨立提交優先於 ZIP；保留 Round Trip、不同路徑、`TestJSONRepository_LoadInvalidTodos`、`TestJSONRepository_SaveInvalidTodos_ExistingFile`、`TestJSONRepository_SaveInvalidTodos_MissingFile` 與 `assertCollectionValidationError()`。已新增並結案 `TestJSONRepository_LoadLegacyJSON`、`TestJSONRepository_LoadMalformedJSON`、`TestJSONRepository_LoadMissingFile`；Malformed JSON 的兩項 Minor Issues 已修正。
 - `todo/repository.go`、`todo/stats.go`、`todo/stats_test.go`：介面與統計服務。
 - `storage/JSONRepository.go`、對應測試及 `storage.go`：JSON 持久化。
 
@@ -527,7 +557,9 @@ type TodoRepository interface {
 
 ### 最近一次驗收（歷史紀錄；新提交需重新驗證）
 
-- **2026-12-22，Task 6.2.10.2 與 Task 6.2.10 結案**：完成 Save Red／Green／Refactor、兩個持久化狀態測試與三個測試共用的 Test Helper。Final Code Review 通過；課堂回報 Go 1.23.2 暫存副本指定測試 3/3、Regression Packages 3/3、`go vet` 及兩個相關 Repository 檔案 `gofmt` 檢查通過。本次更新文件已核對最新 `JSONRepository.go`、`JSONRepository_test.go`，未重跑測試，Go 1.25.5 尚未驗收。下次從 Task 6.2.11 開始。
+- **2026-12-24，Task 6.2.11.1 結案**：兩道思考題與三個 Compatibility Tests 均已驗收。課堂回報 Go 1.23.2 暫存副本的三個指定測試、Storage Package Regression Tests 與 `gofmt` 通過；本次文件更新未重跑測試，Go 1.25.5 尚未驗證。最新獨立提交已包含 Malformed JSON 診斷修正。Task 6.2.11.2 已介紹規劃，Q1–Q3 待作答，依學員指定為下次起點。
+
+- **2026-12-22，Task 6.2.10.2 與 Task 6.2.10 結案**：完成 Save Red／Green／Refactor、兩個持久化狀態測試與三個測試共用的 Test Helper。Final Code Review 通過；課堂回報 Go 1.23.2 暫存副本指定測試 3/3、Regression Packages 3/3、`go vet` 及兩個相關 Repository 檔案 `gofmt` 檢查通過。本次更新文件已核對最新 `JSONRepository.go`、`JSONRepository_test.go`，未重跑測試，Go 1.25.5 尚未驗收。當時續課 Task 6.2.11（6.2.11.1 現已結案）。
 
 - **2026-12-21，Task 6.2.10.1 結案**：完成 Load Red Test、集合驗證重構與 Export、Service／Repository 重用、GoDoc 和錯誤路徑修正。前次課堂回報 Go 1.23.2 暫存副本的指定測試、完整 Regression Tests、`go vet` 與本階段 `gofmt` 通過；本次文件更新未重新執行，原專案 Go 1.25.5 尚未驗收。當時續課 Task 6.2.10.2 — Save Validation Red 階段（已於 2026-12-22 結案）。
 
@@ -627,7 +659,8 @@ type TodoRepository interface {
 - **Task 6.2.9 — Service Validation（已完成）**：三題設計已定案；`CollectionValidationError`、`validateTodoCollection()`、`NewServiceWithRepository()` 驗證整合及 Empty Todos、Load Error Preservation、Repository Ownership、Invalid Data No Save 測試均已完成並通過 Code Review。Go 1.23.2 暫存副本的全專案測試、`go vet`、`gofmt` 均通過；原專案 Go 1.25.5 尚未驗收。詳第二節，不重問設計題或重做已完成實作。
 - **Task 6.2.10.1 — Load Validation（已完成）**：完成 Red／Green、跨 Package 共用驗證（學員選方案 B，移至 `validation.go` 並 Export）、GoDoc、Error Context、完整 Error Chain 與原始 Index 測試；已檢討 Test Oracle Independence、Error Contract 與 Test Coupling，詳第二節，不重做。
 - **Task 6.2.10.2 — Save Validation（已完成）**：完成兩個 Red Tests、Fatal Assertion 修正、Save Green、參數化 Test Helper 重構及 Final Review。已學 Validation Before Side Effects、Failure Atomicity（限驗證失敗）、Byte Comparison、Error Precedence、Defense in Depth、`t.Helper()` 與 `runtime.Goexit()`；六道思考題均已回答及檢討。詳第二節，不重做。
-- **Task 6.2.11 — Integration & Regression Tests（下次起點）**：已介紹三個子任務，6.2.11.1 的 Backward Compatibility／Error Classification 思考題尚未回答，未提交新測試。詳第二節。
+- **Task 6.2.11.1 — Repository Compatibility Tests（已完成）**：兩道思考題已回答及檢討，三個 Regression Tests 已提交、Review 及課堂驗收。理解 Zero Value、錯誤分類、`errors.Is/As`、Nil／Empty Slice、Side Effect Testing、Regression Test Backfill；Malformed JSON 診斷修正已完成，Missing File 診斷為非阻擋改善。詳第二節，不重做。
+- **Task 6.2.11.2 — Application Validation Integration Tests（下次起點）**：已介紹三個教學子階段，6.2.11.2.1 的 Error Propagation／Testing Boundary／Test Fixture & Side Effect 三道思考題尚未回答，尚未實作。詳第二節。
 
 ### 第 5 堂｜CLI Application（Task 22–33.1.4.3）【依學員決定結案；剩餘補測延後】
 
@@ -705,7 +738,7 @@ type TodoRepository interface {
 | 3    | Struct 與 Method            | Pointer／Value Receiver、Constructor、Service                                                                               | 完成                                     |
 | 4    | Interface 與 DI             | Small Interface、Repository Pattern、JSONRepository                                                                         | 完成                                     |
 | 5    | CLI Application             | `os.Args`、`flag/FlagSet`、stdout／stderr、Exit Code、`add/list/done/delete/search`、Help Command                           | **結案（剩餘補測延後）**                 |
-| 6    | 擴充 Todo Domain            | `time.Time`、Custom Type、`const/iota`、驗證、排序、Priority、Due Date、Created Time、Filter                                | **進行中；Task 6.2.11 Integration & Regression Tests** |
+| 6    | 擴充 Todo Domain            | `time.Time`、Custom Type、`const/iota`、驗證、排序、Priority、Due Date、Created Time、Filter                                | **進行中；Task 6.2.11.2 Application Validation Integration Tests** |
 | 7    | SQLite                      | `database/sql`、Query／QueryRow／Exec／Scan、SQLiteRepository                                                               | 未開始                                   |
 | 8    | SQL Transaction 與 Relation | Migration、Foreign Key、Transaction、1:N／N:M、Tags                                                                         | 未開始                                   |
 | 9    | REST API                    | `net/http`、Handler／ServeMux、JSON、HTTP Method／Status Code                                                               | 未開始                                   |
@@ -717,9 +750,9 @@ type TodoRepository interface {
 
 ## 七、跨次續課的重要提醒
 
-- **唯一續課起點**：第 6 堂 — **Task 6.2.11 — Integration & Regression Tests**，先從 6.2.11.1 的兩道尚未回答的思考題及 Repository Compatibility Tests 開始。Task 6.2.1–6.2.10 已完成；不重做 Load／Save／Service Validation 或 Test Helper。
-- **最新檔案優先**：本次 `go-todo-cli.zip` 已包含 2026-12-21 Load Validation 與 `todo/validation.go`，但不包含 2026-12-22 最新 Save Validation 與 Test Helper 的兩個 Repository 獨立提交。下次須以上傳的最新原始碼為準。本次只更新 `course.md`，未修改 Go 原始碼、未重包 ZIP、未重新執行測試。
+- **唯一續課起點**：第 6 堂 — **Task 6.2.11.2 — Application Validation Integration Tests**，先從 6.2.11.2.1 的 Q1–Q3 尚未回答的設計思考題開始。Task 6.2.1–6.2.10、6.2.11.1 已結案；不重做 Repository Compatibility、Load／Save／Service Validation 或 Test Helper。
+- **最新檔案優先**：本次 `go-todo-cli.zip` 已包含 2026-12-22 Load／Save Validation 與 Test Helper，但不包含 2026-12-24 最新獨立提交的 Compatibility Tests。下次以最新 `storage/JSONRepository_test.go` 及其他最新原始碼為準。本次只更新 `course.md`，未修改 Go 原始碼、未重包 ZIP、未重新執行測試。
 - **歷史決策不要重問**：Task 29 Command Struct 的取捨、Task 30 `parsePositiveID`／Clone／錯誤傳遞、Task 31 Shell 參數契約、`printTodos()` 共用、CQS、`t.TempDir()`、Wrapper；Task 32.1 Help 初始化順序、保留 `--help` 名稱、`io.Writer` 注入、Raw String Literal、獨立 Test Oracle、損壞 JSON 回歸測試、`t.Fatal`／`t.Error`；Task 33.1 AppOptions、旗標順序、Help Strict Validation、Flag Value／Presence、`flag.ErrHelp` 均已討論。
 - **CLI 契約已整合**：`search`、`--help`、`--file` 皆可用；Help 是 Global Flag 而非 Command，不需 Repository／Service，不支援 `help`／`-h` 別名。
 - **非阻擋改善不得變成新關卡**：搜尋前後 JSON 原始位元組比對、Help 測試端共用預期文字、`errors.Is`、`%q`、早期 NotFound stdout 補充斷言、Parser 變數命名及 Early Return 等。除非新提交實際發現問題，不得要求重做已驗收工作。
-- **教學節奏**：從 Task 6.2.11.1 的兩道未回答思考題開始，再逐步補充三個 Repository Compatibility Tests；之後進入 Application Validation Integration Tests 與 Final Regression Review。Regression Test Backfill 不要求先 Red。一次一個小階段，不直接交付完整實作，不重問已回答的設計題，不順手修改互動模式，不跳往 SQLite／REST API。第 5 堂剩餘補測、Task 6.2.8 與 Task 6.2.10 的非阻擋改善均不是前置作業。
+- **教學節奏**：從 Task 6.2.11.2.1 的 Q1–Q3 開始，逐步實作 Read Operations、Write Operations、Valid Data，最後進入 6.2.11.3 Final Regression Review。Regression Test Backfill 不要求先 Red。一次一個小階段，不直接交付完整實作，不重問已回答的設計題，不順手修改互動模式，不跳往 SQLite／REST API。第 5 堂剩餘補測、Task 6.2.8、6.2.10、6.2.11.1 的非阻擋改善均不是前置作業。
