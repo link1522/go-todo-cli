@@ -2,6 +2,7 @@ package storage
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -393,5 +394,39 @@ func TestJSONRepository_LoadLegacyJSON(t *testing.T) {
 	}
 	if !slices.Equal(want, todos) {
 		t.Errorf("expected %v, got %v", want, todos)
+	}
+}
+
+func TestJSONRepository_LoadMalformedJSON(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todos.json")
+	data := `[
+		{
+			"id": 1,
+			"title": "Learn Go",
+			"done": false,
+		}
+	]`
+	if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	jsonRepo := NewJSONRepository(path)
+
+	todos, err := jsonRepo.Load()
+	if err == nil {
+		t.Fatal("expected parse error, got nil")
+	}
+
+	var syntaxError *json.SyntaxError
+	if !errors.As(err, &syntaxError) {
+		t.Errorf("expected *json.SyntaxError, got %T: %v", err, err)
+	}
+	if errors.Is(err, todo.ErrInvalidTodo) {
+		t.Error("error should not be invalid todo error")
+	}
+
+	if todos != nil {
+		t.Errorf("expected nil, got %v", todos)
 	}
 }
