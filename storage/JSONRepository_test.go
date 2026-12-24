@@ -346,3 +346,52 @@ func TestJSONRepository_SaveInvalidTodos_MissingFile(t *testing.T) {
 		t.Error("todos.json should not be created")
 	}
 }
+
+func TestJSONRepository_LoadLegacyJSON(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todos.json")
+	data := `[
+	{
+        "id": 1,
+        "title": "Learn Go",
+        "done": false
+    },
+    {
+        "id": 2,
+        "title": "Write tests",
+        "done": true
+    }
+]`
+	if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	jsonRepo := NewJSONRepository(path)
+
+	todos, err := jsonRepo.Load()
+	if err != nil {
+		t.Fatalf("unexpected error %v", err)
+	}
+
+	if len(todos) != 2 {
+		t.Errorf("expected 2, got %d", len(todos))
+	}
+
+	want := []todo.Todo{
+		{
+			ID:       1,
+			Title:    "Learn Go",
+			Done:     false,
+			Priority: todo.PriorityLow,
+		},
+		{
+			ID:       2,
+			Title:    "Write tests",
+			Done:     true,
+			Priority: todo.PriorityLow,
+		},
+	}
+	if !slices.Equal(want, todos) {
+		t.Errorf("expected %v, got %v", want, todos)
+	}
+}
