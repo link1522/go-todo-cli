@@ -1951,3 +1951,44 @@ func TestRunAppWithPath_Done(t *testing.T) {
 		t.Errorf("unexpected stderr: %q", got)
 	}
 }
+
+func TestRunAppWithPath_Delete(t *testing.T) {
+	initialTodos := []todo.Todo{
+		{ID: 1, Title: "Learn Go", Priority: todo.PriorityLow},
+		{ID: 2, Title: "Write Tests", Priority: todo.PriorityLow},
+		{ID: 3, Title: "Review Code", Done: true, Priority: todo.PriorityLow},
+	}
+
+	expectedTodos := []todo.Todo{
+		{ID: 1, Title: "Learn Go", Priority: todo.PriorityLow},
+		{ID: 3, Title: "Review Code", Done: true, Priority: todo.PriorityLow},
+	}
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todos.json")
+	writeTestTodos(t, path, initialTodos)
+
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+
+	args := []string{"delete", "2"}
+	exitCode := runAppWithPath(args, &stdout, &stderr, path)
+
+	if exitCode != 0 {
+		t.Errorf("expected 0, got %d", exitCode)
+	}
+
+	got := readTestTodos(t, path)
+
+	if !slices.Equal(expectedTodos, got) {
+		t.Errorf("expected %v, got %v", expectedTodos, got)
+
+	}
+	if got, want := stdout.String(), "2 刪除成功\n"; got != want {
+		t.Errorf("expected %q, got %q", want, got)
+	}
+	if got := stderr.String(); got != "" {
+		t.Errorf("unexpected stderr: %q", got)
+	}
+
+}
