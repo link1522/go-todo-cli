@@ -430,3 +430,27 @@ func TestJSONRepository_LoadMalformedJSON(t *testing.T) {
 		t.Errorf("expected nil, got %v", todos)
 	}
 }
+
+func TestJSONRepository_LoadMissingFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todos.json")
+
+	jsonRepo := NewJSONRepository(path)
+
+	todos, err := jsonRepo.Load()
+	if err != nil {
+		t.Fatalf("unexpected error %v", err)
+	}
+
+	if len(todos) != 0 {
+		t.Errorf("expected 0, got %d", len(todos))
+	}
+	if todos == nil {
+		t.Errorf("todos should not be nil")
+	}
+
+	_, err = os.Stat(path)
+	if !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("expected os.ErrNotExist, got %v", err)
+	}
+}
