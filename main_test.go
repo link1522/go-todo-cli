@@ -1778,3 +1778,58 @@ func TestRunApp_GlobalFlags_Error(t *testing.T) {
 		})
 	}
 }
+
+func TestRunAppWithPath_InvalidPersistedData_List(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todos.json")
+	originalData := []byte(`[
+		{
+			"id": 1,
+			"title": "Learn Go",
+			"done": false,
+			"priority": 0
+		},
+		{
+			"id": 0,
+			"title": "Write tests",
+			"done": false,
+			"priority": 0
+		}
+	]`)
+	args := []string{"list"}
+	err := os.WriteFile(path, originalData, 0644)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+	exitCode := runAppWithPath(args, &stdout, &stderr, path)
+
+	if exitCode != 1 {
+		t.Errorf("expected 1, got %d", exitCode)
+	}
+	if stdout.String() != "" {
+		t.Errorf("expected '', got %q", stdout.String())
+	}
+	gotErr := stderr.String()
+
+	for _, want := range []string{
+		"validate " + path + " failed:",
+		"invalid todo collection:",
+		"index 1: invalid todo: id: must be positive",
+	} {
+		if !strings.Contains(gotErr, want) {
+			t.Errorf("expected stderr to contain %q, got %q", want, gotErr)
+		}
+	}
+
+	actualData, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !bytes.Equal(originalData, actualData) {
+		t.Errorf("expected %q, got %q", originalData, actualData)
+	}
+}
