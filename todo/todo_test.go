@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestAddTodo(t *testing.T) {
@@ -1291,5 +1292,22 @@ func TestAddTodo_Validation(t *testing.T) {
 				t.Errorf("expected %v, got %v", before, todos)
 			}
 		})
+	}
+}
+
+func TestNewTodo_CreatedAt(t *testing.T) {
+	before := time.Now()
+	todo, err := NewTodo(1, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	after := time.Now()
+
+	if todo.CreatedAt.Before(before) {
+		t.Errorf("should after %v, got %v", before, todo.CreatedAt)
+	}
+
+	if todo.CreatedAt.After(after) {
+		t.Errorf("should before %v, got %v", after, todo.CreatedAt)
 	}
 }

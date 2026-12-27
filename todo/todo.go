@@ -4,13 +4,15 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 type Todo struct {
-	ID       int      `json:"id"`
-	Title    string   `json:"title"`
-	Done     bool     `json:"done"`
-	Priority Priority `json:"priority"`
+	ID        int       `json:"id"`
+	Title     string    `json:"title"`
+	Done      bool      `json:"done"`
+	Priority  Priority  `json:"priority"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 func (todo *Todo) MarkDone() {
@@ -61,10 +63,11 @@ func (todo *Todo) Validate() error {
 
 func NewTodo(id int, title string) (Todo, error) {
 	todo := Todo{
-		ID:       id,
-		Title:    title,
-		Done:     false,
-		Priority: PriorityLow,
+		ID:        id,
+		Title:     title,
+		Done:      false,
+		Priority:  PriorityLow,
+		CreatedAt: time.Now(),
 	}
 
 	if err := todo.Validate(); err != nil {
