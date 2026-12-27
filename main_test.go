@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"todo-cli/todo"
 )
 
@@ -348,7 +349,17 @@ func TestRunCLI_Add(t *testing.T) {
 		t.Errorf("unexpected stdout: %q", buf.String())
 	}
 
-	got := service.List()
+	todosFromService := service.List()
+
+	if len(todosFromService) != 2 {
+		t.Fatal("length of todos from repository should be 2")
+	}
+	if todosFromService[1].CreatedAt.IsZero() {
+		t.Errorf("unexpected createdAt %v", time.Time{})
+	}
+
+	got := todosFromService
+	got[1].CreatedAt = time.Time{}
 	wanted := []todo.Todo{
 		{ID: 1, Title: "Learn Go"},
 		{ID: 2, Title: "Sleep"},
@@ -358,8 +369,17 @@ func TestRunCLI_Add(t *testing.T) {
 		t.Errorf("expcted %v, got %v", wanted, got)
 	}
 
-	if !slices.Equal(wanted, fakeRepo.todos) {
-		t.Errorf("expcted %v, got %v", wanted, fakeRepo.todos)
+	if len(fakeRepo.todos) != 2 {
+		t.Fatal("length of todos from repository should be 2")
+	}
+	if fakeRepo.todos[1].CreatedAt.IsZero() {
+		t.Errorf("unexpected createdAt %v", time.Time{})
+	}
+
+	got = slices.Clone(fakeRepo.todos)
+	got[1].CreatedAt = time.Time{}
+	if !slices.Equal(wanted, got) {
+		t.Errorf("expcted %v, got %v", wanted, got)
 	}
 }
 
@@ -1473,13 +1493,15 @@ func TestRunApp_FileIsolation(t *testing.T) {
 		args               []string
 		noInitCustom       bool
 		wantedStdout       string
+		addToDefault       bool
 		wantedDefaultTodos []todo.Todo
-		wantedcustomTodos  []todo.Todo
+		wantedCustomTodos  []todo.Todo
 	}{
 		{
 			name:         "寫入自訂檔案",
 			args:         []string{"--file", "work.json", "add", "Write Tests"},
 			wantedStdout: "12. Write Tests 添加成功\n",
+			addToDefault: false,
 			wantedDefaultTodos: []todo.Todo{
 				{
 					ID:    1,
@@ -1491,7 +1513,7 @@ func TestRunApp_FileIsolation(t *testing.T) {
 					Done:  true,
 				},
 			},
-			wantedcustomTodos: []todo.Todo{
+			wantedCustomTodos: []todo.Todo{
 				{
 					ID:    10,
 					Title: "Fix Bug",
@@ -1511,6 +1533,7 @@ func TestRunApp_FileIsolation(t *testing.T) {
 			name:         "寫入預設檔案",
 			args:         []string{"add", "Learn Testing"},
 			wantedStdout: "3. Learn Testing 添加成功\n",
+			addToDefault: true,
 			wantedDefaultTodos: []todo.Todo{
 				{
 					ID:    1,
@@ -1526,7 +1549,7 @@ func TestRunApp_FileIsolation(t *testing.T) {
 					Title: "Learn Testing",
 				},
 			},
-			wantedcustomTodos: []todo.Todo{
+			wantedCustomTodos: []todo.Todo{
 				{
 					ID:    10,
 					Title: "Fix Bug",
@@ -1542,6 +1565,7 @@ func TestRunApp_FileIsolation(t *testing.T) {
 			name:         "保留 Flag-like Argument",
 			args:         []string{"--file", "work.json", "add", "--help"},
 			wantedStdout: "12. --help 添加成功\n",
+			addToDefault: false,
 			wantedDefaultTodos: []todo.Todo{
 				{
 					ID:    1,
@@ -1553,7 +1577,7 @@ func TestRunApp_FileIsolation(t *testing.T) {
 					Done:  true,
 				},
 			},
-			wantedcustomTodos: []todo.Todo{
+			wantedCustomTodos: []todo.Todo{
 				{
 					ID:    10,
 					Title: "Fix Bug",
@@ -1574,6 +1598,7 @@ func TestRunApp_FileIsolation(t *testing.T) {
 			args:         []string{"--file", "work.json", "add", "New Task"},
 			noInitCustom: true,
 			wantedStdout: "1. New Task 添加成功\n",
+			addToDefault: false,
 			wantedDefaultTodos: []todo.Todo{
 				{
 					ID:    1,
@@ -1585,7 +1610,7 @@ func TestRunApp_FileIsolation(t *testing.T) {
 					Done:  true,
 				},
 			},
-			wantedcustomTodos: []todo.Todo{
+			wantedCustomTodos: []todo.Todo{
 				{
 					ID:    1,
 					Title: "New Task",
@@ -1648,14 +1673,35 @@ func TestRunApp_FileIsolation(t *testing.T) {
 				t.Errorf("expected %s, got %s", tt.wantedStdout, stdout.String())
 			}
 
-			gotDefaultTodos := readTestTodos(t, defaultPath)
-			if !slices.Equal(gotDefaultTodos, tt.wantedDefaultTodos) {
-				t.Errorf("expected %+v, got %+v", tt.wantedDefaultTodos, gotDefaultTodos)
+			got := readTestTodos(t, defaultPath)
+
+			if tt.addToDefault {
+				if len(got) != len(tt.wantedDefaultTodos) {
+					t.Fatalf("expected %d, got %d", len(tt.wantedDefaultTodos), len(got))
+				}
+				if got[len(got)-1].CreatedAt.IsZero() {
+					t.Errorf("unexpected createdAt %v", time.Time{})
+				}
+				got[len(got)-1].CreatedAt = time.Time{}
+			}
+			if !slices.Equal(got, tt.wantedDefaultTodos) {
+				t.Errorf("expected %+v, got %+v", tt.wantedDefaultTodos, got)
 			}
 
-			gotcustomTodos := readTestTodos(t, customPath)
-			if !slices.Equal(gotcustomTodos, tt.wantedcustomTodos) {
-				t.Errorf("expected %+v, got %+v", tt.wantedcustomTodos, gotcustomTodos)
+			got = readTestTodos(t, customPath)
+			if !tt.addToDefault {
+				if len(got) != len(tt.wantedCustomTodos) {
+					t.Fatalf("expected %d, got %d", len(tt.wantedCustomTodos), len(got))
+				}
+				if got[len(got)-1].CreatedAt.IsZero() {
+					t.Errorf("unexpected createdAt %v", time.Time{})
+				}
+
+				got[len(got)-1].CreatedAt = time.Time{}
+			}
+
+			if !slices.Equal(got, tt.wantedCustomTodos) {
+				t.Errorf("expected %+v, got %+v", tt.wantedCustomTodos, got)
 			}
 		})
 	}

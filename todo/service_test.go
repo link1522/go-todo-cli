@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestTodoService_NextID(t *testing.T) {
@@ -278,7 +279,21 @@ func TestTodoService_WithRepo(t *testing.T) {
 		t.Errorf("got error: %v", err)
 	}
 
-	got, err = fakeRepo.Load()
+	todosFromRepo, err := fakeRepo.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(todosFromRepo) != 3 {
+		t.Fatal("length of todos from repository should be 3")
+	}
+	if todosFromRepo[2].CreatedAt.IsZero() {
+		t.Errorf("unexpected createdAt %v", time.Time{})
+	}
+
+	got = slices.Clone(todosFromRepo)
+	got[2].CreatedAt = time.Time{}
+
 	wanted := []Todo{
 		{ID: 1, Title: "aaaa"},
 		{ID: 2, Title: "bbbb"},
@@ -397,24 +412,50 @@ func TestTodoService_AddAndSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if newTodo.CreatedAt.IsZero() {
+		t.Errorf("unexpected createdAt %v", time.Time{})
+	}
 
-	if newTodo != wantedTodo {
-		t.Errorf("expected %v, got %v", wantedTodo, newTodo)
+	gotTodo := newTodo
+	gotTodo.CreatedAt = time.Time{}
+
+	if gotTodo != wantedTodo {
+		t.Errorf("expected %v, got %v", wantedTodo, gotTodo)
 	}
 
 	wanted := append(slices.Clone(initTodos), wantedTodo)
-	got := service.List()
+	todosFromService := service.List()
+	if len(todosFromService) != 3 {
+		t.Fatal("length of todos should be 3")
+	}
+	if todosFromService[2].CreatedAt.IsZero() {
+		t.Errorf("unexpected createdAt %v", time.Time{})
+	}
+
+	got := todosFromService
+	got[2].CreatedAt = time.Time{}
 
 	if !slices.Equal(wanted, got) {
 		t.Errorf("expected %v, got %v", wanted, got)
 	}
 
-	gotByRepo, err := service.repo.Load()
+	todosFromRepo, err := service.repo.Load()
 	if err != nil {
 		t.Fatalf("got error %v", err)
 	}
-	if !slices.Equal(wanted, gotByRepo) {
-		t.Errorf("expected %v, got %v", wanted, gotByRepo)
+
+	if len(todosFromRepo) != 3 {
+		t.Fatal("length of todos should be 3")
+	}
+	if todosFromRepo[2].CreatedAt.IsZero() {
+		t.Errorf("unexpected createdAt %v", time.Time{})
+	}
+
+	got = slices.Clone(todosFromRepo)
+	got[2].CreatedAt = time.Time{}
+
+	if !slices.Equal(wanted, got) {
+		t.Errorf("expected %v, got %v", wanted, got)
 	}
 
 	if fakeRepo.saveCalls != 1 {

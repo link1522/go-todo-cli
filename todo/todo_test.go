@@ -1165,8 +1165,14 @@ func TestNewTodo_Validation(t *testing.T) {
 					t.Fatalf("unexpected error: %v", err)
 				}
 
-				if todo != tt.want {
-					t.Errorf("expected %v, got %v", tt.want, todo)
+				if todo.CreatedAt.IsZero() {
+					t.Errorf("unexpected createdAt %v", time.Time{})
+				}
+				got := todo
+				got.CreatedAt = time.Time{}
+
+				if got != tt.want {
+					t.Errorf("expected %v, got %v", tt.want, got)
 				}
 			} else {
 				if err == nil {
