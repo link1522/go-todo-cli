@@ -1013,6 +1013,51 @@ func TestTodo_Validate(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "EmptyDueDate",
+			todo: Todo{
+				ID:       1,
+				Title:    "test",
+				Priority: PriorityLow,
+			},
+			wantErrors: []FieldError{},
+		},
+		{
+			name: "ValidDueDate",
+			todo: Todo{
+				ID:       1,
+				Title:    "test",
+				Priority: PriorityLow,
+				DueDate:  "2027-01-01",
+			},
+			wantErrors: []FieldError{},
+		},
+		{
+			name: "InvalidDueDate",
+			todo: Todo{
+				ID:       1,
+				Title:    "test",
+				Priority: PriorityLow,
+				DueDate:  "2027-02-29",
+			},
+			wantErrors: []FieldError{
+				{
+					Field:  "due_date",
+					Value:  Date("2027-02-29"),
+					Reason: "invalid date",
+				},
+			},
+		},
+		{
+			name: "PastDueDateAllowed",
+			todo: Todo{
+				ID:       1,
+				Title:    "test",
+				Priority: PriorityLow,
+				DueDate:  "2000-02-20",
+			},
+			wantErrors: []FieldError{},
+		},
 	}
 
 	for _, tt := range tests {

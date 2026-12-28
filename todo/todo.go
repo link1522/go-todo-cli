@@ -53,6 +53,14 @@ func (todo *Todo) Validate() error {
 		})
 	}
 
+	if todo.DueDate != "" && !todo.DueDate.IsValid() {
+		fieldErrors = append(fieldErrors, FieldError{
+			Field:  "due_date",
+			Value:  todo.DueDate,
+			Reason: "invalid date",
+		})
+	}
+
 	if len(fieldErrors) == 0 {
 		return nil
 	}
