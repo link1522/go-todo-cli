@@ -1,6 +1,7 @@
 package todo
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"reflect"
@@ -1409,4 +1410,98 @@ func TestDate_Validation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestTodo_MarshalJSON(t *testing.T) {
+	tests := []struct {
+		name        string
+		todo        Todo
+		hasDueDate  bool
+		wantDueDate string
+	}{
+		{
+			name: "with due date",
+			todo: Todo{
+				ID:      1,
+				Title:   "test",
+				DueDate: Date("2027-01-10"),
+			},
+			hasDueDate:  true,
+			wantDueDate: "2027-01-10",
+		},
+		{
+			name: "with empty due date",
+			todo: Todo{
+				ID:      1,
+				Title:   "test",
+				DueDate: "",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data, err := json.Marshal(tt.todo)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			var field map[string]json.RawMessage
+			err = json.Unmarshal(data, &field)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if _, exists := field["due_date"]; exists != tt.hasDueDate {
+				t.Errorf("expected %v, got %v", tt.hasDueDate, exists)
+			}
+
+			if tt.hasDueDate {
+				var gotDueDate string
+
+				err := json.Unmarshal(field["due_date"], &gotDueDate)
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				if gotDueDate != tt.wantDueDate {
+					t.Errorf("expected %s, got %s", tt.wantDueDate, gotDueDate)
+				}
+			}
+		})
+	}
+}
+
+func TestTodo_UnmarshalJSON(t *testing.T) {
+	tests := []struct {
+		name        string
+		input       string
+		wantDueDate Date
+	}{
+		{
+			name:        "WithDueDate",
+			input:       `{"id":1,"title":"test","due_date":"2027-01-10"}`,
+			wantDueDate: Date("2027-01-10"),
+		},
+		{
+			name:        "LegacyWithoutDueDate",
+			input:       `{"id":1,"title":"test"}`,
+			wantDueDate: Date(""),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got Todo
+			err := json.Unmarshal([]byte(tt.input), &got)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got.DueDate != tt.wantDueDate {
+				t.Errorf("expected %v, got %v", tt.wantDueDate, got.DueDate)
+			}
+		})
+	}
+
 }
