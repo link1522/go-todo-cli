@@ -13,6 +13,7 @@ type Todo struct {
 	Done      bool      `json:"done"`
 	Priority  Priority  `json:"priority"`
 	CreatedAt time.Time `json:"created_at"`
+	DueDate   Date      `json:"due_date,omitempty"`
 }
 
 func (todo *Todo) MarkDone() {
@@ -182,4 +183,11 @@ const (
 
 func (p Priority) IsValid() bool {
 	return p >= PriorityLow && p <= PriorityHigh
+}
+
+type Date string
+
+func (d Date) IsValid() bool {
+	_, err := time.Parse("2006-01-02", string(d))
+	return err == nil
 }

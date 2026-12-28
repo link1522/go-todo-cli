@@ -1317,3 +1317,51 @@ func TestNewTodo_CreatedAt(t *testing.T) {
 		t.Errorf("should before %v, got %v", after, todo.CreatedAt)
 	}
 }
+
+func TestDate_Validation(t *testing.T) {
+	tests := []struct {
+		name      string
+		value     string
+		wantValid bool
+	}{
+		{
+			name:      "valid date",
+			value:     "2027-01-01",
+			wantValid: true,
+		},
+		{
+			name:  "empty",
+			value: "",
+		},
+		{
+			name:  "wrong month",
+			value: "2027-13-01",
+		},
+		{
+			name:  "wrong day",
+			value: "2027-12-33",
+		},
+		{
+			name:      "閏年合法日期",
+			value:     "2028-02-29",
+			wantValid: true,
+		},
+		{
+			name:  "非閏年，不存在",
+			value: "2027-02-29",
+		},
+		{
+			name:  "日期格式錯誤",
+			value: "2027/01/01",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			date := Date(tt.value)
+			if tt.wantValid != date.IsValid() {
+				t.Errorf("expected %t, got %t", tt.wantValid, date.IsValid())
+			}
+		})
+	}
+}
