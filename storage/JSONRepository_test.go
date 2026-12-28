@@ -160,7 +160,8 @@ func TestJSONRepository_LoadInvalidTodos(t *testing.T) {
         "id": 3,
         "title": "Write tests",
         "done": true,
-        "priority": 2
+        "priority": 2,
+		"due_date": "2027-02-29"
     },
     {
         "id": -1,
@@ -201,6 +202,18 @@ func TestJSONRepository_LoadInvalidTodos(t *testing.T) {
 			},
 		},
 		{
+			Index: 2,
+			Err: &todo.ValidationError{
+				Errors: []todo.FieldError{
+					{
+						Field:  "due_date",
+						Value:  todo.Date("2027-02-29"),
+						Reason: "invalid date",
+					},
+				},
+			},
+		},
+		{
 			Index: 3,
 			Err: &todo.ValidationError{
 				Errors: []todo.FieldError{
@@ -236,7 +249,7 @@ func TestJSONRepository_SaveInvalidTodos_ExistingFile(t *testing.T) {
 	invalidTodos := []todo.Todo{
 		{ID: 1, Title: "Learn Go"},
 		{ID: 0, Title: "   ", Priority: todo.Priority(99)},
-		{ID: 3, Title: "Write tests"},
+		{ID: 3, Title: "Write tests", DueDate: todo.Date("2027-02-29")},
 		{ID: -1, Title: "Read documentation"},
 	}
 
@@ -261,6 +274,18 @@ func TestJSONRepository_SaveInvalidTodos_ExistingFile(t *testing.T) {
 						Field:  "priority",
 						Value:  todo.Priority(99),
 						Reason: "invalid priority",
+					},
+				},
+			},
+		},
+		{
+			Index: 2,
+			Err: &todo.ValidationError{
+				Errors: []todo.FieldError{
+					{
+						Field:  "due_date",
+						Value:  todo.Date("2027-02-29"),
+						Reason: "invalid date",
 					},
 				},
 			},
@@ -299,7 +324,7 @@ func TestJSONRepository_SaveInvalidTodos_MissingFile(t *testing.T) {
 	invalidTodos := []todo.Todo{
 		{ID: 1, Title: "Learn Go"},
 		{ID: 0, Title: "   ", Priority: todo.Priority(99)},
-		{ID: 3, Title: "Write tests"},
+		{ID: 3, Title: "Write tests", DueDate: todo.Date("2027-02-29")},
 		{ID: -1, Title: "Read documentation"},
 	}
 
@@ -324,6 +349,18 @@ func TestJSONRepository_SaveInvalidTodos_MissingFile(t *testing.T) {
 						Field:  "priority",
 						Value:  todo.Priority(99),
 						Reason: "invalid priority",
+					},
+				},
+			},
+		},
+		{
+			Index: 2,
+			Err: &todo.ValidationError{
+				Errors: []todo.FieldError{
+					{
+						Field:  "due_date",
+						Value:  todo.Date("2027-02-29"),
+						Reason: "invalid date",
 					},
 				},
 			},
