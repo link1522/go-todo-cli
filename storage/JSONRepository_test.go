@@ -454,3 +454,31 @@ func TestJSONRepository_LoadMissingFile(t *testing.T) {
 		t.Errorf("expected os.ErrNotExist, got %v", err)
 	}
 }
+
+func TestJSONRepository_DueDateRoundTrip(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todos.json")
+	jsonRepo := NewJSONRepository(path)
+
+	want := []todo.Todo{
+		{
+			ID:      1,
+			Title:   "Learn Go",
+			DueDate: todo.Date("2027-01-10"),
+		},
+	}
+
+	err := jsonRepo.Save(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := jsonRepo.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !slices.Equal(want, got) {
+		t.Errorf("expected %v, got %v", want, got)
+	}
+}
