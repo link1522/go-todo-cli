@@ -311,16 +311,32 @@ func parseCommand(args []string) (CLICommand, error) {
 		}
 		return CLICommand{Name: "list"}, nil
 	case "add":
-		if len(args) > 2 {
-			return CLICommand{}, errors.New("too many arguments")
-		}
 		if len(args) < 2 {
 			return CLICommand{}, errors.New("add missing title")
 		}
 		if strings.TrimSpace(args[1]) == "" {
 			return CLICommand{}, errors.New("add empty title")
 		}
-		return CLICommand{Name: "add", Args: []string{args[1]}}, nil
+
+		var dueDate todo.Date
+
+		if len(args) > 2 {
+			if args[2] != "--due" {
+				return CLICommand{}, errors.New("too many arguments")
+			}
+			if len(args) < 4 {
+				return CLICommand{}, errors.New("add missing due date")
+			}
+			if len(args) > 4 {
+				return CLICommand{}, errors.New("too many arguments")
+			}
+			if strings.TrimSpace(args[3]) == "" {
+				return CLICommand{}, errors.New("add empty due date")
+			}
+			dueDate = todo.Date(args[3])
+		}
+
+		return CLICommand{Name: "add", Args: []string{args[1]}, DueDate: dueDate}, nil
 	case "done":
 		if len(args) > 2 {
 			return CLICommand{}, errors.New("too many arguments")
@@ -375,9 +391,10 @@ func parsePositiveID(raw string) (int, error) {
 }
 
 type CLICommand struct {
-	Name string
-	Args []string
-	ID   int
+	Name    string
+	Args    []string
+	ID      int
+	DueDate todo.Date
 }
 
 type AppOptions struct {

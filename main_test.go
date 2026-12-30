@@ -123,6 +123,20 @@ func TestParseCommand(t *testing.T) {
 				Args: []string{"  Learn Go  "},
 			},
 		},
+		{
+			name: "add command with due date",
+			args: []string{
+				"add",
+				"Learn Go",
+				"--due",
+				"2027-01-10",
+			},
+			wanted: CLICommand{
+				Name:    "add",
+				Args:    []string{"Learn Go"},
+				DueDate: todo.Date("2027-01-10"),
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -141,6 +155,9 @@ func TestParseCommand(t *testing.T) {
 			}
 			if !slices.Equal(command.Args, tt.wanted.Args) {
 				t.Errorf("expected %v, got %v", tt.wanted.Args, command.Args)
+			}
+			if command.DueDate != tt.wanted.DueDate {
+				t.Errorf("expected %q, got %q", tt.wanted.DueDate, command.DueDate)
 			}
 		})
 	}
@@ -275,6 +292,28 @@ func TestParseCommand_Failed(t *testing.T) {
 			name:         "-h unknown",
 			args:         []string{"-h"},
 			errorMessage: "unknown command",
+		},
+
+		{
+			name:         "add due date missing value",
+			args:         []string{"add", "Learn Go", "--due"},
+			errorMessage: "add missing due date",
+		},
+		{
+			name:         "add due date empty value",
+			args:         []string{"add", "Learn Go", "--due", ""},
+			errorMessage: "add empty due date",
+		},
+		{
+			name: "add due date too many arguments",
+			args: []string{
+				"add",
+				"Learn Go",
+				"--due",
+				"2027-01-10",
+				"extra",
+			},
+			errorMessage: "too many arguments",
 		},
 	}
 
