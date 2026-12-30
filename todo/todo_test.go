@@ -15,6 +15,7 @@ func TestAddTodo(t *testing.T) {
 		name    string
 		todos   []Todo
 		title   string
+		dueDate Date
 		id      int
 		wantLen int
 	}{
@@ -38,11 +39,19 @@ func TestAddTodo(t *testing.T) {
 			id:      2,
 			wantLen: 2,
 		},
+		{
+			name:    "add todo with due date",
+			todos:   []Todo{},
+			title:   "Learn Go",
+			dueDate: Date("2027-01-10"),
+			id:      1,
+			wantLen: 1,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := AddTodo(tt.todos, tt.title, tt.id)
+			got, err := AddTodo(tt.todos, tt.title, tt.id, tt.dueDate)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -63,6 +72,10 @@ func TestAddTodo(t *testing.T) {
 
 			if last.Done {
 				t.Errorf("expected Done false, got true")
+			}
+
+			if last.DueDate != tt.dueDate {
+				t.Errorf("expected DueDate %s, got %s", tt.dueDate, last.DueDate)
 			}
 
 			for i, original := range tt.todos {
@@ -515,7 +528,8 @@ func TestTodo_MarkDone(t *testing.T) {
 func TestNewTodo(t *testing.T) {
 	id := 1
 	title := "test"
-	todo, err := NewTodo(id, title)
+	dueDate := Date("2026-02-05")
+	todo, err := NewTodo(id, title, dueDate)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -530,6 +544,10 @@ func TestNewTodo(t *testing.T) {
 
 	if todo.Done {
 		t.Error("todo.Done must be false")
+	}
+
+	if todo.DueDate != dueDate {
+		t.Errorf("expected %v, got %v", dueDate, todo.DueDate)
 	}
 }
 
@@ -607,7 +625,7 @@ func TestPriority_IsValid(t *testing.T) {
 }
 
 func TestNewTodo_DefaultPriority(t *testing.T) {
-	todo, err := NewTodo(1, "test")
+	todo, err := NewTodo(1, "test", Date(""))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -1105,6 +1123,7 @@ func TestNewTodo_Validation(t *testing.T) {
 		name       string
 		id         int
 		title      string
+		dueDate    Date
 		want       Todo
 		wantErrors []FieldError
 	}{
@@ -1128,6 +1147,19 @@ func TestNewTodo_Validation(t *testing.T) {
 				Title:    " Go ",
 				Done:     false,
 				Priority: PriorityLow,
+			},
+		},
+		{
+			name:    "WithDueDate",
+			id:      1,
+			title:   "test",
+			dueDate: Date("2026-05-05"),
+			want: Todo{
+				ID:       1,
+				Title:    "test",
+				Done:     false,
+				Priority: PriorityLow,
+				DueDate:  Date("2026-05-05"),
 			},
 		},
 		{
@@ -1200,11 +1232,25 @@ func TestNewTodo_Validation(t *testing.T) {
 				},
 			},
 		},
+		{
+			name:    "InvalidDate",
+			id:      1,
+			title:   "test",
+			dueDate: "2027-02-29",
+			want:    Todo{},
+			wantErrors: []FieldError{
+				{
+					Field:  "due_date",
+					Value:  Date("2027-02-29"),
+					Reason: "invalid date",
+				},
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			todo, err := NewTodo(tt.id, tt.title)
+			todo, err := NewTodo(tt.id, tt.title, tt.dueDate)
 
 			if len(tt.wantErrors) == 0 {
 				if err != nil {
@@ -1249,6 +1295,7 @@ func TestAddTodo_Validation(t *testing.T) {
 		name       string
 		id         int
 		title      string
+		dueDate    Date
 		wantErrors []FieldError
 	}{
 		{
@@ -1304,6 +1351,19 @@ func TestAddTodo_Validation(t *testing.T) {
 				},
 			},
 		},
+		{
+			name:    "InvalidDate",
+			id:      1,
+			title:   "test",
+			dueDate: "2027-02-29",
+			wantErrors: []FieldError{
+				{
+					Field:  "due_date",
+					Value:  Date("2027-02-29"),
+					Reason: "invalid date",
+				},
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -1320,7 +1380,7 @@ func TestAddTodo_Validation(t *testing.T) {
 			}
 			before := slices.Clone(todos)
 
-			after, err := AddTodo(todos, tt.title, tt.id)
+			after, err := AddTodo(todos, tt.title, tt.id, tt.dueDate)
 			if err == nil {
 				t.Fatalf("expected error: %v", tt.wantErrors)
 			}
@@ -1349,7 +1409,7 @@ func TestAddTodo_Validation(t *testing.T) {
 
 func TestNewTodo_CreatedAt(t *testing.T) {
 	before := time.Now()
-	todo, err := NewTodo(1, "test")
+	todo, err := NewTodo(1, "test", Date(""))
 	if err != nil {
 		t.Fatal(err)
 	}

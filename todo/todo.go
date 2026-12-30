@@ -70,13 +70,14 @@ func (todo *Todo) Validate() error {
 	}
 }
 
-func NewTodo(id int, title string) (Todo, error) {
+func NewTodo(id int, title string, dueDate Date) (Todo, error) {
 	todo := Todo{
 		ID:        id,
 		Title:     title,
 		Done:      false,
 		Priority:  PriorityLow,
 		CreatedAt: time.Now(),
+		DueDate:   dueDate,
 	}
 
 	if err := todo.Validate(); err != nil {
@@ -86,8 +87,8 @@ func NewTodo(id int, title string) (Todo, error) {
 	return todo, nil
 }
 
-func AddTodo(todos []Todo, title string, id int) ([]Todo, error) {
-	todo, err := NewTodo(id, title)
+func AddTodo(todos []Todo, title string, id int, dueDate Date) ([]Todo, error) {
+	todo, err := NewTodo(id, title, dueDate)
 	if err != nil {
 		return todos, err
 	}

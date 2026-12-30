@@ -66,7 +66,7 @@ func runCLI(command CLICommand, service *todo.Service, w io.Writer) error {
 	case "list":
 		printTodos(w, service.List())
 	case "add":
-		todo, err := service.AddAndSave(command.Args[0])
+		todo, err := service.AddAndSave(command.Args[0], command.DueDate)
 		if err != nil {
 			return err
 		}
@@ -114,7 +114,7 @@ func runInteractive() {
 		switch parts[0] {
 		case "add":
 			if len(parts) > 1 {
-				todos, err = todo.AddTodo(todos, parts[1], nextID)
+				todos, err = todo.AddTodo(todos, parts[1], nextID, "")
 				if err != nil {
 					fmt.Println("新增失敗:", err)
 					continue

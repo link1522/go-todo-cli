@@ -16,7 +16,7 @@ func TestTodoService_NextID(t *testing.T) {
 
 	wantedNextId := 8
 	wantedNextTitle := "bbbb"
-	next, err := service.Add(wantedNextTitle)
+	next, err := service.Add(wantedNextTitle, Date(""))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -269,7 +269,7 @@ func TestTodoService_WithRepo(t *testing.T) {
 		t.Errorf("expected %v, got %v", initTodos, got)
 	}
 
-	_, err = service.Add("cccc")
+	_, err = service.Add("cccc", Date(""))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -364,7 +364,7 @@ func TestTodoService_MissRepo(t *testing.T) {
 		t.Error("expected error when missing repository")
 	}
 
-	_, err = service.AddAndSave("cccc")
+	_, err = service.AddAndSave("cccc", Date(""))
 
 	if err == nil {
 		t.Error("expected error when missing repository")
@@ -401,6 +401,7 @@ func TestTodoService_AddAndSave(t *testing.T) {
 		Title:    "cccc",
 		Done:     false,
 		Priority: PriorityLow,
+		DueDate:  Date("2026-05-05"),
 	}
 	fakeRepo := fakeRepository{todos: initTodos}
 	service, err := NewServiceWithRepository(&fakeRepo)
@@ -408,7 +409,7 @@ func TestTodoService_AddAndSave(t *testing.T) {
 		t.Fatalf("got error: %v", err)
 	}
 
-	newTodo, err := service.AddAndSave("cccc")
+	newTodo, err := service.AddAndSave("cccc", Date("2026-05-05"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -481,7 +482,7 @@ func TestTodoService_AddAndSaveFailed(t *testing.T) {
 	beforeService := service.List()
 	beforeRepo := slices.Clone(fakeRepo.todos)
 
-	todo, err := service.AddAndSave("cccc")
+	todo, err := service.AddAndSave("cccc", Date(""))
 	if err == nil {
 		t.Error("expect got error when saving failed")
 	}
@@ -527,7 +528,7 @@ func TestTodoService_AddAndSaveOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = service.AddAndSave("Learn SQL")
+	_, err = service.AddAndSave("Learn SQL", Date(""))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -856,6 +857,7 @@ func TestTodoService_Add_Validation(t *testing.T) {
 	tests := []struct {
 		name       string
 		title      string
+		dueDate    Date
 		wantErrors []FieldError
 	}{
 		{
@@ -880,6 +882,18 @@ func TestTodoService_Add_Validation(t *testing.T) {
 				},
 			},
 		},
+		{
+			name:    "invalidDueDate",
+			title:   "test",
+			dueDate: Date("2027-02-29"),
+			wantErrors: []FieldError{
+				{
+					Field:  "due_date",
+					Value:  Date("2027-02-29"),
+					Reason: "invalid date",
+				},
+			},
+		},
 	}
 
 	defaultTodo := Todo{}
@@ -893,7 +907,7 @@ func TestTodoService_Add_Validation(t *testing.T) {
 
 			before := service.List()
 
-			todo, err := service.Add(tt.title)
+			todo, err := service.Add(tt.title, tt.dueDate)
 			if err == nil {
 				t.Fatal("expected error")
 			}
@@ -926,6 +940,7 @@ func TestTodoService_AddAndSave_Validation(t *testing.T) {
 	tests := []struct {
 		name       string
 		title      string
+		dueDate    Date
 		wantErrors []FieldError
 	}{
 		{
@@ -950,6 +965,18 @@ func TestTodoService_AddAndSave_Validation(t *testing.T) {
 				},
 			},
 		},
+		{
+			name:    "invalidDueDate",
+			title:   "test",
+			dueDate: Date("2027-02-29"),
+			wantErrors: []FieldError{
+				{
+					Field:  "due_date",
+					Value:  Date("2027-02-29"),
+					Reason: "invalid date",
+				},
+			},
+		},
 	}
 
 	defaultTodo := Todo{}
@@ -968,7 +995,7 @@ func TestTodoService_AddAndSave_Validation(t *testing.T) {
 			beforeService := service.List()
 			beforeRepo := slices.Clone(fakeRepo.todos)
 
-			todo, err := service.AddAndSave(tt.title)
+			todo, err := service.AddAndSave(tt.title, tt.dueDate)
 			if err == nil {
 				t.Fatal("expected error")
 			}
@@ -1128,5 +1155,41 @@ func TestNewServiceWithRepository_Ownership(t *testing.T) {
 	}
 	if !slices.Equal(list, want) {
 		t.Errorf("expected %v, got %v", want, list)
+	}
+}
+
+func TestTodoService_Add_WithDueDate(t *testing.T) {
+	initial := []Todo{}
+	service := NewService(initial)
+
+	got, err := service.Add("test", Date("2026-05-05"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.CreatedAt.IsZero() {
+		t.Errorf("unexpected createdAt %v", time.Time{})
+	}
+	got.CreatedAt = time.Time{}
+
+	want := Todo{
+		ID:      1,
+		Title:   "test",
+		DueDate: Date("2026-05-05"),
+	}
+	if want != got {
+		t.Errorf("expected %v, got %v", want, got)
+	}
+
+	gotList := service.List()
+	if len(gotList) != 1 {
+		t.Fatalf("expected 1, got %d", len(gotList))
+	}
+	got = gotList[0]
+	if got.CreatedAt.IsZero() {
+		t.Errorf("unexpected createdAt %v", time.Time{})
+	}
+	got.CreatedAt = time.Time{}
+	if want != got {
+		t.Errorf("expected %v, got %v", want, got)
 	}
 }

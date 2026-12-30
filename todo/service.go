@@ -35,9 +35,9 @@ func NewServiceWithRepository(repo TodoRepository) (*Service, error) {
 	return &Service{todos: slices.Clone(todos), repo: repo}, nil
 }
 
-func (s *Service) Add(title string) (Todo, error) {
+func (s *Service) Add(title string, dueDate Date) (Todo, error) {
 	id := GetNextID(s.todos)
-	todo, err := NewTodo(id, title)
+	todo, err := NewTodo(id, title, dueDate)
 	if err != nil {
 		return Todo{}, fmt.Errorf("create todo failed: %w", err)
 	}
@@ -83,13 +83,13 @@ func (s *Service) Save() error {
 	return nil
 }
 
-func (s *Service) AddAndSave(title string) (Todo, error) {
+func (s *Service) AddAndSave(title string, dueDate Date) (Todo, error) {
 	if s.repo == nil {
 		return Todo{}, errors.New("repository not exists")
 	}
 
 	id := GetNextID(s.todos)
-	newTodo, err := NewTodo(id, title)
+	newTodo, err := NewTodo(id, title, dueDate)
 	if err != nil {
 		return Todo{}, fmt.Errorf("create todo failed: %w", err)
 	}
