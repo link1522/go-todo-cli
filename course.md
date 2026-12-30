@@ -1,8 +1,8 @@
 # Go Todo 專案實作課程｜教學規則與續課紀錄
 
-> 最後整理：2026-12-28
-> **目前進度：Task 6.2.1–6.2.11.3、Task 6.3.1 及 Task 6.3.2.1–6.3.2.9（Due Date Domain 與 Persistence）已結案。Task 6.3.2 整體尚未結案。**
-> **下次起點：第 6 堂 — Task 6.3.2.10 — Due Date 建立介面設計。後續課程與驗收固定使用 Go 1.23.2。**
+> 最後整理：2026-12-30
+> **目前進度：Task 6.2.1–6.2.11.3、Task 6.3.1 及 Task 6.3.2.1–6.3.2.10（Due Date Domain、Persistence 與建立介面）已結案。Task 6.3.2 整體尚未結案。**
+> **下次起點：第 6 堂 — Task 6.3.2.11 — Due Date Display Design。後續課程與驗收固定使用 Go 1.23.2。**
 
 本文件是跨對話續課的**唯一有效進度索引**。請以「下次上課」段落為最新指引；下方「已完成任務」是學習履歷，不是待辦清單。除非當次程式碼出現與新任務直接相關的問題，**不得要求重新完成第 1–5 堂已驗收或經學員同意延後的內容**。
 
@@ -20,32 +20,97 @@
 4.  先說明為什麼需要修改，再給任務、提示、函式簽章或部分 Skeleton；**不要直接交付整個任務的完整答案**。
 5.  每階段完成後簡述學到了什麼、專案變化與下一步。已回答的思考題不要重問。
 
-## 二、下次上課：第 6 堂 — Task 6.3.2.10 — Due Date 建立介面設計（唯一有效的續課入口）
+## 二、下次上課：第 6 堂 — Task 6.3.2.11 — Due Date Display Design（唯一有效的續課入口）
 
 ### 開場與教學範圍
 
-2026-12-28 checkpoint：Task 6.3.1 CreatedAt Implementation 已結案；Due Date 的型別、驗證、JSON 序列化與 Repository Load／Save 測試亦已完成至 Task 6.3.2.9.4.2。學員指定下次從 **Task 6.3.2.10 — Due Date 建立介面設計** 開始。後續固定以 Go 1.23.2 驗收；原始 `go.mod` 保持 `go 1.25.5`，僅於獨立暫存副本調整為 `go 1.23.0`。
+2026-12-30 checkpoint：Task 6.3.2.10 Due Date 建立介面設計已完成，包括 Parser、Domain Constructor、Service、CLI Integration Tests、Help 與 Final Regression Review。學員指定下次從 **Task 6.3.2.11 — Due Date Display Design** 開始。後續固定以 Go 1.23.2 驗收；原始 `go.mod` 保持 `go 1.25.5`，僅於獨立暫存副本調整為 `go 1.23.0`。
 
-### Task 6.3.2.10 — Due Date 建立介面設計（待開始；尚未選方案）
+### Task 6.3.2.11 — Due Date Display Design（待開始；尚未選方案）
 
-現有 Domain 與 JSON Repository 已支援 DueDate，但建立 API 尚未接受日期參數，CLI 也尚未提供日期設定功能。現行介面如下：
+目前 CLI 可建立與保存 DueDate，但 `printTodos(w io.Writer, todos []todo.Todo)` 仍只輸出 ID、Done 狀態與 Title（例如 `1. [ ] Learn Go`）。CLI 的 `list`／`search` 及舊互動模式的 list／search 共用此函式。先確立 Display Contract，再實作與測試；不在本任務重新設計建立介面。
 
-```go
-func NewTodo(id int, title string) (Todo, error)
-func AddTodo(todos []Todo, title string, id int) ([]Todo, error)
-func (s *Service) Add(title string) (Todo, error)
-func (s *Service) AddAndSave(title string) (Todo, error)
+上一堂已提出三個方案，學員尚未選擇，教師建議不代表學員決策：
+
+**方案 A — 行尾顯示**
+
+```text
+1. [ ] Learn Go (Due: 2027-01-10)
+2. [x] Write Tests
+3. [ ] Review Code (Due: 2027-01-15)
 ```
 
-上一堂已提出三個方案，但學員**尚未回答**，不得將教師建議視為學員決策。
+有日期才顯示；無日期項目保留既有格式，改動較小。
 
-| 方案 | 設定時機 | CLI 示意 |
-|---|---|---|
-| A | 建立時選擇性設定 | `todo add "Learn Go" --due 2027-01-10` |
-| B | 建立後以獨立命令設定 | `todo set-due 1 2027-01-10` |
-| C | 同時支援兩種方式 | 上述兩種皆可 |
+**方案 B — 固定欄位顯示**
 
-教師建議先採 A，完成建立時的 Optional DueDate 資料傳遞，再考慮獨立更新命令。CLI 語法僅為提案，尚未定案或實作。第一個問題：學員選 A／B／C？理由為何？等學員回答後，再按所選方案討論介面、資料流、相容性與錯誤契約；一次一個小階段。不得直接交付整套答案或擅自改動正式程式碼。保留不設定日期的既有 `add "Title"` 行為，避免混淆 Global Flag 和 Command-specific Flag；若選 A 或 C，討論 Constructor／Domain／Service／CLI 傳值方式、參數順序及缺值、空值、非法值處理，這些仍屬待定設計。互動模式、日期更新、排序與篩選不預先實作。
+```text
+1. [ ] 2027-01-10  Learn Go
+2. [x] -           Write Tests
+3. [ ] 2027-01-15  Review Code
+```
+
+日期位置固定，便於掃讀，但會改變無日期項目的既有輸出。
+
+**方案 C — 多行詳細顯示**
+
+```text
+1. [ ] Learn Go
+   Due: 2027-01-10
+2. [x] Write Tests
+3. [ ] Review Code
+   Due: 2027-01-15
+```
+
+可擴充更多資訊，但佔用較多垂直空間。
+
+教師推薦 A（改動小、清楚、可維持無日期輸出相容性）。**開課第一題：學員選 A／B／C？理由為何？** 等學員回答，再逐步討論有／無日期、完成／未完成、空清單、多筆混合、list／search 共用輸出，以及共用函式對互動模式的影響。日期是否在已完成項目顯示等細節需確認，不預先定案。確立契約後才以 `TestPrintTodos` 的 table-driven tests 進行 Red／Green，再視需要補 CLI 整合測試。保留既有無符合搜尋結果的行為；不複製 Domain 日期驗證、不修改資料、不改 Repository；不提前實作逾期標記、日期更新、Sorting、Filtering、SQLite 或 REST API。不要重新要求完成 Task 6.3.2.10 或歷史非阻擋改善。
+
+### Task 6.3.2.10 — Due Date 建立介面設計（已結案；2026-12-30）
+
+#### 已定案設計（不得重問）
+
+- 學員選方案 A：建立時選擇性設定日期，理由是簡單順手；不採獨立 set-due 或兩者並行。標準語法為 `todo add "Title" [--due <date>]`，學員選擇 Title 在前、`--due` 在後；不擴充其他排列或等號語法。
+- A1：Constructor 直接接收 `dueDate Date`，先以簡單為主，不使用 Options Struct 或 variadic。S1：Service 的 Add 與 AddAndSave 均接收相同的日期參數。
+- `CLICommand` 新增獨立 `DueDate todo.Date`，不混入 `Args`。`--due` 是 Command-specific Flag；`--file`、`--help` 仍是 Global Flags。
+- 不給 `--due` 時使用空字串 Zero Value；明確提供空字串（含全空白）則拒絕（學員選 B）。缺值：`add missing due date`；空值：`add empty due date`；多餘參數／未知第三參數：`too many arguments`。非空日期原樣轉型，由 Domain 驗證日期內容，不在 Parser 重複實作 `IsValid()`。
+- `runInteractive()` 不支援新的日期旗標，沿用原本 SplitN 及 Title 行為，呼叫 `AddTodo(..., "")`。獨立日期更新命令未實作。
+
+#### 最新 API 與資料流
+
+```go
+func NewTodo(id int, title string, dueDate Date) (Todo, error)
+func AddTodo(todos []Todo, title string, id int, dueDate Date) ([]Todo, error)
+func (s *Service) Add(title string, dueDate Date) (Todo, error)
+func (s *Service) AddAndSave(title string, dueDate Date) (Todo, error)
+```
+
+`parseAppOptions` → `parseCommand` → `CLICommand.DueDate` → `runCLI` → `Service.AddAndSave` → `NewTodo` → `Todo.Validate` → JSON Repository。保留 Validation Before Side Effects、`%w` 錯誤鏈、Commit After Save。合法輸入可與 `--file` 搭配；非法日期回報 `create todo failed: invalid todo: due_date: invalid date`，CLI Exit Code 1，stdout 空，不 Save。未設定日期的舊 add 用法仍可使用。
+
+#### 已完成實作與測試
+
+| 階段 | 成果 |
+|---|---|
+| CLICommand／Parser | DueDate 欄位、合法日期及零值、缺值、空值、多餘參數測試；Red 後 Green |
+| Domain Constructor／AddTodo | API 遷移、初始化日期、合法／非法日期、保留原始 FieldError.Value 的 Date Dynamic Type、失敗不修改 Slice |
+| Service API | Add／AddAndSave 傳值、成功回傳與 Service／Repository 狀態、非法日期、errors.Is／As、驗證失敗 saveCalls == 0 |
+| Service Success Path | `TestTodoService_Add_WithDueDate` 驗證回傳 Todo 與 List 完整資料 |
+| CLI Success Path | `TestRunAppWithPath_Add_WithDueDate`：真實 JSON、Exit Code 0、精確 stdout、空 stderr、原資料不變、新資料 DueDate 與非零 CreatedAt；已重用 Test Helpers |
+| CLI Failure Path | `TestRunAppWithPath_Add_InvalidDueDate`：Exit Code 1、空 stdout、精確 stderr、`bytes.Equal` 驗證原始檔案內容不變；已補 os.WriteFile error handling |
+| Help | `usage`／獨立 `expectedHelp` 更新 add 語法、日期格式、位置、範例；`TestPrintHelp`／`TestRunApp_Help` 通過；未提供獨立 Red 執行紀錄 |
+| Final Regression | 全專案測試、vet、修改檔案格式通過；保留歷史格式問題 |
+
+**已學概念：** Command-specific vs Global Flag、Defined Type 轉型、Go 不支援 Default Parameter、API Migration、Zero Value、TDD／Regression Test、Unit vs Integration Test、`t.Fatal` vs `t.Error`、Semantic vs Byte-Level Comparison、Test Helper、Error Handling、獨立 Test Oracle。Bytes 不變不能單獨證明沒有寫入，Service 的 `saveCalls == 0` 補足此測試目的。
+
+**本次文件更新實際驗收（2026-12-30）：** 原始 `go-todo-cli.zip` 的專案基準，加上最新六個獨立提交 `main.go`、`main_test.go`、`todo/todo.go`、`todo/todo_test.go`、`todo/service.go`、`todo/service_test.go`。以 Go 1.23.2 暫存副本（僅副本 go.mod 為 1.23.0）重新執行：
+
+- `go test -count=1 ./...`：`todo-cli` 0.109s、`todo-cli/storage` 0.012s、`todo-cli/todo` 0.011s，全部 PASS。
+- `go vet ./...`：通過，無診斷輸出。
+- `gofmt -l` 六個最新提交檔案：無輸出；`gofmt -l .` 仍列出歷史檔案 `todo/repository.go`、`todo/stats.go`、`todo/stats_test.go`，非阻擋，不順手修正。
+- 前次課堂已回報 CLI 手動回歸驗收通過（含無日期、合法／過去／非法日期、缺值／空值、自訂檔案、完成後日期保留、空日期 JSON 欄位省略）；本次文件更新未重跑手動 CLI 操作。
+- `todo/todo_test.go` 的 DueDate Assertion 訊息仍寫 `expected Title`，為既有非阻擋改善；不要求重做。原始 ZIP、Go 程式、原始 go.mod 未修改；本次只輸出 course.md。
+
+**結案邊界：** Task 6.3.2.10 正式結案。Task 6.3.2 整體尚未結案；Due Date 顯示介面尚未選方案，Task 6.3.2.11 為唯一續課入口。
 
 ### Task 6.3.2.1–6.3.2.9 — Due Date Domain & Persistence（已結案；2026-12-28）
 
@@ -71,9 +136,9 @@ func (s *Service) AddAndSave(title string) (Todo, error)
 | 6.3.2.9.3 | `TestJSONRepository_DueDateRoundTrip`，並重用既有 Legacy JSON Test，已驗收 |
 | 6.3.2.9.4.1 | Load Invalid DueDate：第三筆 Todo（Index 2）新增非法日期與預期錯誤，已驗收 |
 | 6.3.2.9.4.2 | Save Invalid DueDate：ExistingFile／MissingFile 兩種情境，保留檔案安全斷言，已驗收 |
-| 6.3.2.10 | Due Date 建立介面設計：學員指定的下次起點，尚未選方案 |
+| 6.3.2.10 | Due Date 建立介面設計：已於 2026-12-30 結案，詳上節 |
 
-- `todo/todo.go`：`Date.IsValid()` 使用 `time.Parse("2006-01-02", string(d))`，回傳 `err == nil`；`Todo.Validate()` 使用短路求值 `if todo.DueDate != "" && !todo.DueDate.IsValid()`，沿用既有 `fieldErrors` 聚合流程。`NewTodo()` 簽章不變，仍設 CreatedAt、PriorityLow，DueDate 預設空字串。
+- `todo/todo.go`：`Date.IsValid()` 使用 `time.Parse("2006-01-02", string(d))`，回傳 `err == nil`；`Todo.Validate()` 使用短路求值 `if todo.DueDate != "" && !todo.DueDate.IsValid()`，沿用既有 `fieldErrors` 聚合流程。當時 `NewTodo()` 簽章不變，仍設 CreatedAt、PriorityLow，DueDate 預設空字串；Task 6.3.2.10 已遷移為顯式日期參數。
 - `todo/todo_test.go`：`TestDate_Validation` 涵蓋合法日期、空值、非法月份／日期、合法與非法閏日、斜線格式；`TestTodo_Validate` 原 12 筆之外新增 EmptyDueDate、ValidDueDate、InvalidDueDate、PastDueDateAllowed（`2000-02-20`）。非法案例值為 `Date("2027-02-29")`。保留完整 Error Contract 與 Non-Mutation Assertions。
 - `TestTodo_MarshalJSON` 使用 `map[string]json.RawMessage` 驗證 Key Presence，對有值案例再解碼為 string 比對 `2027-01-10`；`TestTodo_UnmarshalJSON` 用獨立 JSON Fixture 與新的零值 `Todo`，比較 `Date` 值。
 - `storage/JSONRepository_test.go`：`TestJSONRepository_DueDateRoundTrip` 使用 `t.TempDir()`、`filepath.Join()`、Save／Load、`slices.Equal()` 比對完整 Todo；`TestJSONRepository_LoadLegacyJSON` 原有完整 Struct 比較同時保護 DueDate／CreatedAt Zero Value。
@@ -82,7 +147,7 @@ func (s *Service) AddAndSave(title string) (Todo, error)
 
 **已學概念：** Defined Type、Underlying Type、Optionality、Zero Value、Short-circuit Evaluation、TDD Red／Green、JSON Key Presence 與 Value Assertion、Backward Compatibility、Round Trip、Single Source of Truth、Separation of Concerns、DRY、Validation Before Side Effects。Save 驗證失敗不改寫既有檔案、不建立新檔案，不等於 Atomic Write 或 I/O failure atomicity。
 
-**本次文件更新的實際驗收（2026-12-28）：** 以原 `go-todo-cli.zip` 為基準，覆蓋最新獨立提交的 `todo/todo.go`、`todo/todo_test.go`、`storage/JSONRepository_test.go`，於獨立暫存副本使用 Go 1.23.2（僅副本 `go.mod` 改為 `go 1.23.0`）。
+**歷史文件更新的實際驗收（2026-12-28）：** 以原 `go-todo-cli.zip` 為基準，覆蓋最新獨立提交的 `todo/todo.go`、`todo/todo_test.go`、`storage/JSONRepository_test.go`，於獨立暫存副本使用 Go 1.23.2（僅副本 `go.mod` 改為 `go 1.23.0`）。
 
 - `go test -count=1 ./...`：`todo-cli` 0.023s、`todo-cli/storage` 0.006s、`todo-cli/todo` 0.005s，全部 PASS。
 - `go vet ./...`：通過，無診斷輸出。
@@ -90,7 +155,7 @@ func (s *Service) AddAndSave(title string) (Todo, error)
 - `gofmt -l .`：列出既有 `todo/repository.go`、`todo/stats.go`、`todo/stats_test.go` 三個未修改檔案；全專案格式尚非完全通過，屬非阻擋項目，未順手修改。
 - 原始 ZIP、Go 原始碼、原始 `go.mod` 均未修改，Go 1.25.5 未執行驗收；本次僅輸出更新版 `course.md`。
 
-**結案邊界：** Due Date 的 Domain、Serialization、Persistence 已結案，CLI 建立／更新介面尚未完成；不重做已驗收測試。下次依學員指定直接從 Task 6.3.2.10 的方案選擇開始。
+**歷史結案邊界：** Due Date 的 Domain、Serialization、Persistence 已於 2026-12-28 結案；CLI 建立介面已於 2026-12-30 的 Task 6.3.2.10 結案。更新日期命令未實作，不重做已驗收測試。
 
 ### Task 6.2.11 — Integration & Regression Tests（已結案）
 
@@ -196,7 +261,7 @@ Task 6.2.11.3 正式結案；不重做前述 Integration Tests，也不因 Go 1.
 
 **最終驗收結果（2026-12-20）**：在 Go 1.23.2 暫存副本執行 `go test -count=1 ./...`，`todo-cli`、`todo-cli/storage`、`todo-cli/todo` 三個 Package 全部通過；`go vet ./...` 通過；全專案 `gofmt -l` 無輸出。暫存副本僅將 `go.mod` 的 Go 版本調整為 1.23.2；原始專案仍宣告 Go 1.25.5，尚未以 Go 1.25.5 Toolchain 驗收。
 
-Task 6.2.9 正式結案；後續 Task 6.2.10 與 Task 6.2.11.1–6.2.11.3 亦已全部完成。現已完成 Task 6.3.2.1–6.3.2.9，續課 Task 6.3.2.10 Due Date 建立介面設計；不得提前跳到 SQLite／REST API。
+Task 6.2.9 正式結案；後續 Task 6.2.10 與 Task 6.2.11.1–6.2.11.3 亦已全部完成。現已完成 Task 6.3.2.1–6.3.2.10，續課 Task 6.3.2.11 Due Date Display Design；不得提前跳到 SQLite／REST API。
 
 ### Task 6.2.10 — Repository Validation（已完成；2026-12-22 結案）
 
@@ -260,7 +325,7 @@ Task 6.2.9 正式結案；後續 Task 6.2.10 與 Task 6.2.11.1–6.2.11.3 亦已
 - Invariant Enforcement：學員指出 Constructor 無法保障物件全生命週期合法，提出 private fields 與方法控制修改。已討論 Go package-level visibility、Zero Value、JSON 對 unexported fields 的限制；本階段保留 Exported Fields，後續以 Service／Repository 信任邊界防護。
 - Change Impact Analysis：`AddTodo()` 失敗回傳原始 `todos, err`，與 `DeleteTodo()` 契約一致。學員選擇先 Validation 再 Clone（避免無效輸入造成 O(n) 複製）、Service 使用 `%w` 增加操作上下文並保留 Error Chain；直接傳遞原始 error 也能使用 Is／As。Spy 的 `saveCalls++` 放在 Save 入口，包含失敗呼叫，不能只記錄成功。
 
-#### 已完成的實作契約
+#### 已完成的實作契約（Task 6.2.8 當時簽章；最新 API 以 Task 6.3.2.10 為準）
 
 ```go
 func NewTodo(id int, title string) (Todo, error)
@@ -413,9 +478,10 @@ invalid todo: id: must be positive; title: cannot be blank; priority: invalid pr
 | 6.2.11 | Integration & Regression Tests | 全部子任務（6.2.11.1–6.2.11.3）已結案 |
 | 6.3.1 | CreatedAt Implementation | 已完成；Code Review 與全專案驗收通過 |
 | 6.3.2.1–6.3.2.9 | Due Date Domain & Persistence | 已完成；設計、實作、JSON 與 Repository 驗收結案 |
-| 6.3.2.10 | Due Date 建立介面設計 | **下次起點；A／B／C 尚未選定** |
+| 6.3.2.10 | Due Date 建立介面設計 | 已完成；CLI、Domain、Service、Integration、Help 與 Regression 結案 |
+| 6.3.2.11 | Due Date Display Design | **下次起點；A／B／C 尚未選定** |
 
-`NewTodo()`、`AddTodo()`、`Service.Add()`、`AddAndSave()` 與 Service 初始化集合驗證均已完成。Task 6.2.10 已完成 JSON Repository 的 Load／Save 驗證；Parser 只負責輸入格式及命令契約，不能取代 Domain 驗證；舊 JSON 缺少 Priority 仍須相容為 Low。Task 6.2.9 → 6.2.10 → 6.2.11 已依序結案；Task 6.3.1 CreatedAt 與 Task 6.3.2.1–6.3.2.9 Due Date Domain／Persistence 皆已結案，下一步為 Task 6.3.2.10 Due Date 建立介面設計。
+`NewTodo()`、`AddTodo()`、`Service.Add()`、`AddAndSave()` 與 Service 初始化集合驗證均已完成。Task 6.2.10 已完成 JSON Repository 的 Load／Save 驗證；Parser 只負責輸入格式及命令契約，不能取代 Domain 驗證；舊 JSON 缺少 Priority 仍須相容為 Low。Task 6.2.9 → 6.2.10 → 6.2.11 已依序結案；Task 6.3.1 CreatedAt 與 Task 6.3.2.1–6.3.2.10 Due Date Domain／Persistence／建立介面皆已結案，下一步為 Task 6.3.2.11 Due Date Display Design。
 
 ### 第 6 堂整體範圍
 
@@ -489,19 +555,19 @@ invalid todo: id: must be positive; title: cannot be blank; priority: invalid pr
 
 ------------------------------------------------------------------------
 
-## 三、目前專案現況（第 6 堂 Task 6.3.2.10 — Due Date 建立介面設計待開始）
+## 三、目前專案現況（第 6 堂 Task 6.3.2.11 — Due Date Display Design 待開始）
 
 ### 檔案與模組
 
 - Module：`todo-cli`。原專案 `go.mod` 宣告 `go 1.25.5`；先前測試環境為 Go 1.23.2，僅在**暫存副本**調整版本以執行驗證，未修改原始 `go.mod`。
-- `main.go`：2026-12-16 最新獨立提交已整合 Constructor API Migration，互動模式顯示具體新增錯誤並保留原狀態。最新 `main_test.go` 已同步至本整合版 ZIP，包含 `TestRunAppWithPath_InvalidPersistedData_List`、`TestRunAppWithPath_InvalidPersistedData_WriteOperations`、`TestRunAppWithPath_Done` 與 `TestRunAppWithPath_Delete`；四項均已完成 Code Review。
-- `todo/todo.go`：最新獨立提交已加入 `CreatedAt time.Time`（`json:"created_at"`）；`NewTodo()` 使用 `time.Now()`。Todo 現有欄位為 ID、Title、Done、Priority、CreatedAt、DueDate；Low=0、Medium=1、High=2。`DueDate Date`（`json:"due_date,omitempty"`），`type Date string`，`Date.IsValid()` 使用 `time.Parse()`；`Validate()` 不驗證 CreatedAt，只驗證非空 DueDate。舊 JSON 缺少欄位時保留各自 Zero Value。
-- `todo/todo_test.go`：最新獨立提交保留 Task 6.2.7 的 12 筆 Validate 測試、Task 6.2.8 的 Constructor／AddTodo Validation Tests，並新增 `TestNewTodo_CreatedAt`；`TestNewTodo_Validation` 已排除動態時間後比較其他欄位。2026-12-28 最新提交新增 `TestDate_Validation`、4 筆 DueDate Validation 案例、`TestTodo_MarshalJSON`、`TestTodo_UnmarshalJSON`。
-- `todo/service.go`：2026-12-21 最新獨立提交。`NewService()` 保留 Caller Responsibility；`NewServiceWithRepository()` 在 `repo.Load()` 後呼叫 Exported `ValidateTodoCollection()`，驗證成功才 Clone；原集合驗證定義已移出。`Add()`／`AddAndSave()` 既有 Validated Constructor 與 Save 成功才 Commit 契約不變。
+- `main.go`：2026-12-30 最新獨立提交：CLICommand、Parser、runCLI 與 Help 已支援 `--due`；互動模式傳空日期，`printTodos()` 尚未顯示 DueDate。`main_test.go` 已含原有 Integration Tests、DueDate Parser／Success／Failure／Help Tests，皆已驗收。
+- `todo/todo.go`：2026-12-30 最新獨立提交：Todo 欄位為 ID、Title、Done、Priority、CreatedAt、DueDate。Low=0、Medium=1、High=2；CreatedAt 為 `time.Time`（`json:"created_at"`），DueDate 為 `Date`（`json:"due_date,omitempty"`）。`NewTodo(id, title, dueDate)` 初始化日期與 `time.Now()`，`AddTodo(todos, title, id, dueDate)` 傳遞日期；`Date.IsValid()` 使用 time.Parse，Validate 只驗證非空 DueDate、不驗證 CreatedAt。舊 JSON 缺欄位時保留 Zero Value。
+- `todo/todo_test.go`：2026-12-30 最新獨立提交：保留 Date／Todo Validation、CreatedAt、JSON Marshal／Unmarshal 測試，遷移 Constructor 與 AddTodo 呼叫，補非空合法日期及非法日期 Error Contract 測試。
+- `todo/service.go`：2026-12-30 最新獨立提交：`Add(title, dueDate)`／`AddAndSave(title, dueDate)` 均傳遞日期至 NewTodo；保留驗證、錯誤鏈與 Commit After Save。`NewService()` Caller Responsibility、`NewServiceWithRepository()` Load 後驗證再 Clone 的契約不變。
 - `todo/validation.go`：2026-12-21 新增並完成 Review；包含 `IndexedTodoValidationError`、`CollectionValidationError`、`Error()`、`Unwrap() []error`、`ValidateTodoCollection()` 與 GoDoc，由 Service 及 JSONRepository 共用。
-- `todo/service_test.go`：最新獨立提交保留 Service Validation 與 Repository 初始化邊界測試，並更新 `TestTodoService_WithRepo`、`TestTodoService_AddAndSave`，驗證新 Todo 的 CreatedAt 經 Service／Repository 後仍存在。
+- `todo/service_test.go`：2026-12-30 最新獨立提交：完成 API 遷移、`TestTodoService_Add_WithDueDate`、AddAndSave 非空日期成功測試、非法日期驗證與無副作用斷言；保留原有 CreatedAt、Service／Repository Ownership 與初始化測試。
 - `storage/JSONRepository.go`：2026-12-22 最新獨立提交；`Load()` 在 Unmarshal 後、`Save()` 在 Marshal 前皆呼叫 `todo.ValidateTodoCollection()`，驗證失敗以 `fmt.Errorf("validate %s failed: %w", r.path, err)` 保留路徑及 Error Chain。Save 驗證失敗無寫檔副作用；舊 JSON 缺少 Priority 仍為 `PriorityLow`（0）。
-- `storage/JSONRepository_test.go`：2026-12-28 最新獨立提交優先於 ZIP；新增 `TestJSONRepository_DueDateRoundTrip`，擴充 LoadInvalidTodos 與兩個 SaveInvalidTodos 測試的 DueDate 錯誤契約；保留 Round Trip、不同路徑、`TestJSONRepository_LoadInvalidTodos`、`TestJSONRepository_SaveInvalidTodos_ExistingFile`、`TestJSONRepository_SaveInvalidTodos_MissingFile` 與 `assertCollectionValidationError()`。已新增並結案 `TestJSONRepository_LoadLegacyJSON`、`TestJSONRepository_LoadMalformedJSON`、`TestJSONRepository_LoadMissingFile`；Malformed JSON 的兩項 Minor Issues 已修正。
+- `storage/JSONRepository_test.go`：原 ZIP 已含 2026-12-28 驗收版本：DueDate Round Trip、Legacy JSON、Load／Save Invalid DueDate、Malformed／Missing File 與 assertCollectionValidationError 等測試；本階段無修改。
 - `todo/repository.go`、`todo/stats.go`、`todo/stats_test.go`：介面與統計服務。
 - `storage/JSONRepository.go`、對應測試及 `storage.go`：JSON 持久化。
 
@@ -510,7 +576,8 @@ invalid todo: id: must be positive; title: cannot be blank; priority: invalid pr
 | 命令          | CLI 子命令狀態 | 備註                                                                    |
 |---------------|----------------|-------------------------------------------------------------------------|
 | `list`        | 已完成         | `printTodos(io.Writer, ...)` 輸出                                       |
-| `add "Title"` | 已完成         | `Service.AddAndSave()`；尚未支援設定 DueDate |
+| `add "Title"` | 已完成         | `Service.AddAndSave()`；可省略日期 |
+| `add "Title" --due 2027-01-10` | 已完成 | Command-specific Flag；日期由 Domain 驗證、JSON 保存 |
 | `done 1`      | 已完成         | `Service.CompleteAndSave()`                                             |
 | `delete 1`    | 已完成         | `Service.DeleteAndSave()`                                               |
 | `search "Go"` | **已完成**     | Task 31.1–31.3：解析、`Service.Search()`、`printTodos()`、JSON 整合測試 |
@@ -521,9 +588,10 @@ invalid todo: id: must be positive; title: cannot be blank; priority: invalid pr
 
 ``` go
 type CLICommand struct {
-    Name string
-    Args []string
-    ID   int
+    Name    string
+    Args    []string
+    ID      int
+    DueDate todo.Date
 }
 
 type AppOptions struct {
@@ -551,6 +619,8 @@ func runAppWithPath(args []string, stdout io.Writer, stderr io.Writer, defaultPa
 - `runInteractive()` 仍採 Scanner／Domain／storage 的舊路徑；Task 6.2.8 僅遷移 `AddTodo()` 的 error 回傳，非法新增顯示具體錯誤、不消耗 nextID、不 Save。**互動模式與 `os.Args` 子命令是不同流程**；除非任務需要，不要順手改動。
 
 ### 最新測試涵蓋範圍
+
+- Task 6.3.2.10 新增 Parser DueDate 成功／失敗、Constructor／AddTodo／Service 日期遷移、CLI Success／Failure Integration Tests 與 Help 更新；已完整驗收，詳第二節。
 
 - Task 6.2.8 新增 15 筆 Validation 案例（Constructor 7、AddTodo 4、Service.Add 2、Service.AddAndSave 2）；成功及 Save 失敗測試補足獨立 Expected Result、State Snapshot、Error Chain 與 Save 次數，詳見第二節已完成紀錄。
 
@@ -614,7 +684,9 @@ type TodoRepository interface {
 
 ### 最近一次驗收（歷史紀錄；新提交需重新驗證）
 
-- **2026-12-28，Task 6.3.2.9 結案**：本次更新文件重新整合最新三個獨立 Go 檔案，以 Go 1.23.2 執行全專案測試與 `go vet` 均通過；三個修改檔案 `gofmt` 無輸出，全專案尚有三個歷史格式檔案。詳第二節。下次 Task 6.3.2.10。
+- **2026-12-30，Task 6.3.2.10 結案**：本次文件更新以最新六個獨立檔案覆蓋原 ZIP，在 Go 1.23.2 暫存副本實際執行 `go test -count=1 ./...`、`go vet ./...`、六檔 `gofmt -l` 均通過；全專案仍有三個歷史格式問題。詳第二節。下次 Task 6.3.2.11 Due Date Display Design。
+
+- **2026-12-28，Task 6.3.2.9 結案**：本次更新文件重新整合最新三個獨立 Go 檔案，以 Go 1.23.2 執行全專案測試與 `go vet` 均通過；三個修改檔案 `gofmt` 無輸出，全專案尚有三個歷史格式檔案。詳第二節。當時下次 Task 6.3.2.10（現已結案）。
 
 - **2026-12-24，Task 6.2.11.2.2 結案**：學員選擇 Table-Driven Test，完成 Add／Done／Delete 三個非法持久化資料 Subtests；共用 Fixture Bytes、獨立 TempDir，驗證 Exit Code、stdout、stderr 與 Byte-Level Integrity。指定測試三個 Subtests 全部 PASS，Code Review 通過。
 - **2026-12-24，Task 6.2.11.2.3 結案**：只補測缺少真實 JSON Repository Integration Coverage 的 Done／Delete；List／Add／Search 沿用既有 Integration Tests。Done／Delete Code Review 通過。Go 1.23.2 暫存副本的指定測試 `TestRunAppWithPath_(InvalidPersistedData_WriteOperations|Done|Delete)` PASS，`gofmt -d main_test.go` 無輸出。當時完整 Regression Review 尚待執行，已於 2026-12-27 的 Task 6.2.11.3 完成；後續依學員決定固定使用 Go 1.23.2。
@@ -737,7 +809,11 @@ type TodoRepository interface {
 
 ### 第 6 堂｜Due Date Domain 與 Persistence（Task 6.3.2.1–6.3.2.9）【已完成】
 
-- 2026-12-28：學員定案 Optional Date Only、`Date` Defined Type、空字串 Zero Value、允許過去日期、`due_date,omitempty`、不做 Migration；完成 `Date.IsValid()`、`Todo.Validate()` 整合、JSON Marshal／Unmarshal、Legacy JSON、Repository Round Trip 與 Load／Save Validation。最新提交已重新驗收，詳第二節。Task 6.3.2 整體尚未完成，下一個待討論任務是 Task 6.3.2.10，A／B／C 尚未選定。
+- 2026-12-28：學員定案 Optional Date Only、`Date` Defined Type、空字串 Zero Value、允許過去日期、`due_date,omitempty`、不做 Migration；完成 `Date.IsValid()`、`Todo.Validate()` 整合、JSON Marshal／Unmarshal、Legacy JSON、Repository Round Trip 與 Load／Save Validation。最新提交已重新驗收，詳第二節。當時 Task 6.3.2.10 尚待討論，現已結案。
+
+### 第 6 堂｜Due Date 建立介面（Task 6.3.2.10）【已完成】
+
+- 2026-12-30：學員選 A（建立時選填、Title 在前）、A1（直接日期參數）、S1（兩個 Service API 一致），拒絕明確空日期；完成 Parser、Domain、Service、CLI Integration Tests、Help、Regression。詳第二節。Task 6.3.2 整體尚未完成；下次 Task 6.3.2.11 Due Date Display Design，顯示 A／B／C 尚未選定。
 
 ### 第 5 堂｜CLI Application（Task 22–33.1.4.3）【依學員決定結案；剩餘補測延後】
 
@@ -815,7 +891,7 @@ type TodoRepository interface {
 | 3    | Struct 與 Method            | Pointer／Value Receiver、Constructor、Service                                                                               | 完成                                     |
 | 4    | Interface 與 DI             | Small Interface、Repository Pattern、JSONRepository                                                                         | 完成                                     |
 | 5    | CLI Application             | `os.Args`、`flag/FlagSet`、stdout／stderr、Exit Code、`add/list/done/delete/search`、Help Command                           | **結案（剩餘補測延後）**                 |
-| 6    | 擴充 Todo Domain            | `time.Time`、Custom Type、`const/iota`、驗證、排序、Priority、Due Date、Created Time、Filter                                | **進行中；CreatedAt、Due Date Domain／Persistence 已結案，下次 Task 6.3.2.10 建立介面設計** |
+| 6    | 擴充 Todo Domain            | `time.Time`、Custom Type、`const/iota`、驗證、排序、Priority、Due Date、Created Time、Filter                                | **進行中；CreatedAt、Due Date Domain／Persistence／建立介面已結案，下次 Task 6.3.2.11 Due Date Display Design** |
 | 7    | SQLite                      | `database/sql`、Query／QueryRow／Exec／Scan、SQLiteRepository                                                               | 未開始                                   |
 | 8    | SQL Transaction 與 Relation | Migration、Foreign Key、Transaction、1:N／N:M、Tags                                                                         | 未開始                                   |
 | 9    | REST API                    | `net/http`、Handler／ServeMux、JSON、HTTP Method／Status Code                                                               | 未開始                                   |
@@ -827,8 +903,8 @@ type TodoRepository interface {
 
 ## 七、跨次續課的重要提醒
 
-- **唯一續課起點**：第 6 堂 — **Task 6.3.2.10 — Due Date 建立介面設計**。Task 6.2.1–6.2.11.3、Task 6.3.1 及 Task 6.3.2.1–6.3.2.9 均已結案；不重問已定案的 Optionality、Date Only、過去日期、JSON／Zero Value 或 CreatedAt 設計。先請學員選擇 A／B／C（詳第二節），不直接修改程式碼。後續固定使用 Go 1.23.2。
+- **唯一續課起點**：第 6 堂 — **Task 6.3.2.11 — Due Date Display Design**。Task 6.2.1–6.2.11.3、Task 6.3.1 及 Task 6.3.2.1–6.3.2.10 均已結案；不重問已定案的 Optionality、Date Only、過去日期、JSON／Zero Value、CreatedAt 或 CLI 建立介面設計。先請學員選擇顯示方案 A／B／C（詳第二節），不直接修改程式碼。後續固定使用 Go 1.23.2。
 - **歷史決策不要重問**：Task 29 Command Struct 的取捨、Task 30 `parsePositiveID`／Clone／錯誤傳遞、Task 31 Shell 參數契約、`printTodos()` 共用、CQS、`t.TempDir()`、Wrapper；Task 32.1 Help 初始化順序、保留 `--help` 名稱、`io.Writer` 注入、Raw String Literal、獨立 Test Oracle、損壞 JSON 回歸測試、`t.Fatal`／`t.Error`；Task 33.1 AppOptions、旗標順序、Help Strict Validation、Flag Value／Presence、`flag.ErrHelp` 均已討論。
-- **CLI 契約已整合**：`search`、`--help`、`--file` 皆可用；Help 是 Global Flag 而非 Command，不需 Repository／Service，不支援 `help`／`-h` 別名。
+- **CLI 契約已整合**：`search`、`--help`、`--file`、`add "Title" [--due <date>]` 皆可用；Help 是 Global Flag 而非 Command，不需 Repository／Service，不支援 `help`／`-h` 別名。
 - **非阻擋改善不得變成新關卡**：搜尋前後 JSON 原始位元組比對、Help 測試端共用預期文字、`errors.Is`、`%q`、早期 NotFound stdout 補充斷言、Parser 變數命名及 Early Return 等。除非新提交實際發現問題，不得要求重做已驗收工作。
-- **教學節奏**：下次從 Task 6.3.2.10 Due Date 建立介面設計開始，先討論學員的方案選擇及理由，再逐步實作。每次以最新檔案實際執行 `gofmt`、`go test -count=1 ./...`、`go vet ./...`；僅暫存副本調整 Go 版本。不得重寫已驗收測試、不順手修改互動模式、不跳往 SQLite／REST API；第 5 堂剩餘補測與歷史非阻擋改善均非前置作業。
+- **教學節奏**：下次從 Task 6.3.2.11 Due Date Display Design 開始，先討論學員的顯示方案選擇及理由，再逐步實作。每次以最新檔案實際執行 `gofmt`、`go test -count=1 ./...`、`go vet ./...`；僅暫存副本調整 Go 版本。不得重寫已驗收測試、不順手修改互動模式、不跳往 SQLite／REST API；第 5 堂剩餘補測與歷史非阻擋改善均非前置作業。
