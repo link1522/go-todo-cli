@@ -2077,3 +2077,89 @@ func TestRunAppWithPath_Delete(t *testing.T) {
 	}
 
 }
+
+func TestRunAppWithPath_Add_WithDueDate(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todos.json")
+	initialTodos := []todo.Todo{
+		{ID: 1, Title: "Learn Go"},
+	}
+	writeTestTodos(t, path, initialTodos)
+
+	args := []string{"add", "Write Tests", "--due", "2027-01-10"}
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+
+	exitCode := runAppWithPath(args, &stdout, &stderr, path)
+	if exitCode != 0 {
+		t.Errorf("expected 0, got %d", exitCode)
+	}
+	wantStdout := "2. Write Tests 添加成功\n"
+	if stdout.String() != wantStdout {
+		t.Errorf("expected %q, got %q", wantStdout, stdout.String())
+	}
+	if stderr.String() != "" {
+		t.Errorf("unexpected error: %q", stderr.String())
+	}
+
+	got := readTestTodos(t, path)
+
+	if len(got) != 2 {
+		t.Fatalf("expected 2, got %d", len(got))
+	}
+	if got[0] != initialTodos[0] {
+		t.Errorf("expected %v, got %v", initialTodos[0], got[0])
+	}
+	want := todo.Todo{
+		ID:      2,
+		Title:   "Write Tests",
+		DueDate: "2027-01-10",
+	}
+	if got[1].CreatedAt.IsZero() {
+		t.Errorf("unexpected createdAt %v", time.Time{})
+	}
+	got[1].CreatedAt = time.Time{}
+	if got[1] != want {
+		t.Errorf("expected %v, got %v", want, got[1])
+	}
+}
+
+func TestRunAppWithPath_Add_InvalidDueDate(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todos.json")
+	initialTodos := []todo.Todo{
+		{ID: 1, Title: "Learn Go"},
+	}
+	beforeData, err := json.Marshal(initialTodos)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, beforeData, 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	args := []string{"add", "Write Tests", "--due", "2027-02-29"}
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+
+	exitCode := runAppWithPath(args, &stdout, &stderr, path)
+	if exitCode != 1 {
+		t.Errorf("expected 1, got %d", exitCode)
+	}
+	if stdout.String() != "" {
+		t.Errorf("unexpected stdout %q", stdout.String())
+	}
+	wantStderr := "create todo failed: invalid todo: due_date: invalid date\n"
+	if stderr.String() != wantStderr {
+		t.Errorf("expected: %q, got %q", wantStderr, stderr.String())
+	}
+
+	afterData, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !bytes.Equal(beforeData, afterData) {
+		t.Errorf("expected %q, got %q", beforeData, afterData)
+	}
+}
