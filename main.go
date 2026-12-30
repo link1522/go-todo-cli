@@ -219,15 +219,19 @@ Global Flags:
   and cannot be used together.
 
 Commands:
-  list               List all todos
-  add <title>        Add a new todo
-  done <id>          Mark a todo as done
-  delete <id>        Delete a todo
-  search <keyword>   Search todos
+  list                         List all todos
+  add <title> [--due <date>]   Add a new todo
+  done <id>                    Mark a todo as done
+  delete <id>                  Delete a todo
+  search <keyword>             Search todos
+
+  --due <date> is optional and must use YYYY-MM-DD format.
+  The --due flag must be specified after the title.
 
 Examples:
   todo list
   todo add "Buy groceries"
+  todo add "Write Tests" --due 2027-01-10
   todo done 1
   todo delete 2
   todo search "groceries"
