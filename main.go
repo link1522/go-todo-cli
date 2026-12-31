@@ -202,7 +202,12 @@ func printTodos(w io.Writer, todos []todo.Todo) {
 			status = "[x]"
 		}
 
-		fmt.Fprintf(w, "%d. %s %s\n", todo.ID, status, todo.Title)
+		dueDateSuffix := ""
+		if todo.DueDate != "" {
+			dueDateSuffix = fmt.Sprintf(" (Due: %s)", todo.DueDate)
+		}
+
+		fmt.Fprintf(w, "%d. %s %s%s\n", todo.ID, status, todo.Title, dueDateSuffix)
 	}
 }
 

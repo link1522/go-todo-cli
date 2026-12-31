@@ -63,6 +63,30 @@ func TestPrintTodos(t *testing.T) {
 			},
 			expected: "1. [ ] Learn Go\n2. [x] Learn Testing\n",
 		},
+		{
+			name: "single unfinished with due date",
+			todos: []todo.Todo{
+				{ID: 1, Title: "Learn Go", DueDate: todo.Date("2026-01-02")},
+			},
+			expected: "1. [ ] Learn Go (Due: 2026-01-02)\n",
+		},
+		{
+			name: "single done with due date",
+			todos: []todo.Todo{
+				{ID: 1, Title: "Learn Go", Done: true, DueDate: todo.Date("2026-01-02")},
+			},
+			expected: "1. [x] Learn Go (Due: 2026-01-02)\n",
+		},
+		{
+			name: "multiple todos with mixed due dates",
+			todos: []todo.Todo{
+				{ID: 1, Title: "Learn Go", Done: true, DueDate: todo.Date("2026-01-02")},
+				{ID: 2, Title: "Learn ABC", DueDate: todo.Date("2026-03-04")},
+				{ID: 3, Title: "Learn DEF"},
+				{ID: 4, Title: "Learn GHI", Done: true},
+			},
+			expected: "1. [x] Learn Go (Due: 2026-01-02)\n2. [ ] Learn ABC (Due: 2026-03-04)\n3. [ ] Learn DEF\n4. [x] Learn GHI\n",
+		},
 	}
 
 	for _, tt := range tests {
