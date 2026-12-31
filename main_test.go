@@ -2191,3 +2191,89 @@ func TestRunAppWithPath_Add_InvalidDueDate(t *testing.T) {
 		t.Errorf("expected %q, got %q", beforeData, afterData)
 	}
 }
+
+func TestRunAppWithPath_List_WithDueDate(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todos.json")
+	initialTodos := []todo.Todo{
+		{ID: 1, Title: "Learn Go", DueDate: "2027-01-10"},
+		{ID: 2, Title: "Write Tests", Done: true},
+		{ID: 3, Title: "Review Code", Done: true, DueDate: "2027-01-15"},
+		{ID: 4, Title: "Read Docs"},
+	}
+	beforeData, err := json.Marshal(initialTodos)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = os.WriteFile(path, beforeData, 0644)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+	args := []string{"list"}
+
+	exitCode := runAppWithPath(args, &stdout, &stderr, path)
+	if exitCode != 0 {
+		t.Errorf("expected 0 got %d", exitCode)
+	}
+	wantStdout := "1. [ ] Learn Go (Due: 2027-01-10)\n2. [x] Write Tests\n3. [x] Review Code (Due: 2027-01-15)\n4. [ ] Read Docs\n"
+	if stdout.String() != wantStdout {
+		t.Errorf("expected %q, got %q", wantStdout, stdout.String())
+	}
+	if stderr.String() != "" {
+		t.Errorf("unexpected error: %s", stderr.String())
+	}
+
+	afterData, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(beforeData, afterData) {
+		t.Errorf("expected %q, got %q", beforeData, afterData)
+	}
+}
+
+func TestRunAppWithPath_Search_WithDueDate(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todos.json")
+	initialTodos := []todo.Todo{
+		{ID: 1, Title: "Learn Go", DueDate: "2027-01-10"},
+		{ID: 2, Title: "Write Tests", DueDate: "2027-01-15"},
+		{ID: 3, Title: "Learn Testing", Done: true, DueDate: "2027-01-20"},
+		{ID: 4, Title: "Learn SQL"},
+	}
+	beforeData, err := json.Marshal(initialTodos)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = os.WriteFile(path, beforeData, 0644)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+	args := []string{"search", "Learn"}
+
+	exitCode := runAppWithPath(args, &stdout, &stderr, path)
+	if exitCode != 0 {
+		t.Errorf("expected 0 got %d", exitCode)
+	}
+	wantStdout := "1. [ ] Learn Go (Due: 2027-01-10)\n3. [x] Learn Testing (Due: 2027-01-20)\n4. [ ] Learn SQL\n"
+	if stdout.String() != wantStdout {
+		t.Errorf("expected %q, got %q", wantStdout, stdout.String())
+	}
+	if stderr.String() != "" {
+		t.Errorf("unexpected error: %s", stderr.String())
+	}
+
+	afterData, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(beforeData, afterData) {
+		t.Errorf("expected %q, got %q", beforeData, afterData)
+	}
+}
