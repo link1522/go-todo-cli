@@ -1,8 +1,8 @@
 # Go Todo 專案實作課程｜教學規則與續課紀錄
 
-> 最後整理：2026-12-31
-> **目前進度：Task 6.2.1–6.2.11.3、Task 6.3.1 及 Task 6.3.2.1–6.3.2.11（Due Date Domain、Persistence、建立介面及 Display）均已結案；Task 6.3.2 整體結案。**
-> **下次起點：第 6 堂 — Task 6.4 — Sorting Design。後續課程與驗收固定使用 Go 1.23.2。**
+> 最後整理：2027-01-02
+> **目前進度：Task 6.2.1–6.2.11.3、Task 6.3.1、Task 6.3.2.1–6.3.2.11、Task 6.4 Sorting Design 及 Task 6.4.11 Priority Sorting 均已完成；Task 6.4 Sorting 持續進行。**
+> **下次起點：第 6 堂 — Task 6.4.12 — DueDate Sorting（TDD Red）。後續課程與驗收固定使用 Go 1.23.2。**
 
 本文件是跨對話續課的**唯一有效進度索引**。請以「下次上課」段落為最新指引；下方「已完成任務」是學習履歷，不是待辦清單。除非當次程式碼出現與新任務直接相關的問題，**不得要求重新完成第 1–5 堂已驗收或經學員同意延後的內容**。
 
@@ -20,31 +20,91 @@
 4.  先說明為什麼需要修改，再給任務、提示、函式簽章或部分 Skeleton；**不要直接交付整個任務的完整答案**。
 5.  每階段完成後簡述學到了什麼、專案變化與下一步。已回答的思考題不要重問。
 
-## 二、下次上課：第 6 堂 — Task 6.4 — Sorting Design（唯一有效的續課入口）
+## 二、下次上課：第 6 堂 — Task 6.4.12 — DueDate Sorting（唯一有效的續課入口）
 
-### 開場與教學範圍
+### 最新 checkpoint 與教學邊界
 
-2026-12-31 checkpoint：Task 6.3.2.11 Due Date Display 已完成設計、TDD Red／Green、Refactor Review、CLI Integration Tests 與 Final Regression Review，Task 6.3.2 整體正式結案。學員明確指定下次從 **Task 6.4 — Sorting Design** 開始。後續固定以 Go 1.23.2 驗收；原始 `go.mod` 保持 `go 1.25.5`，僅於獨立暫存副本調整為 `go 1.23.0`。
+2027-01-02 checkpoint：Task 6.4 Sorting Design 已完成討論與定案；Task 6.4.11 Priority Sorting 已完成 TDD Red／Green／Refactor。下次直接從 **Task 6.4.12 — DueDate Sorting（TDD Red）** 開始，不重新討論已定案的排序行為、方向、Stable Sort、空值政策或責任分層。
 
-下次先核對最新原始碼，不重新教 Due Date Display 或已結案的任務。Sorting 已於本堂末尾介紹，尚未定案、尚未實作；不要把示範的排序方向、空值規則或教師建議視為學員決策。
+後續固定以 Go 1.23.2 驗收；原始 `go.mod` 保持 `go 1.25.5`，不得為了驗收修改原始檔。若需要相容性驗收，只能在獨立暫存副本調整 module directive。
 
-### Task 6.4.1 — Sorting Behavior Design（待回答思考題 1）
+每次仍依「問題 → 原因 → Go 概念 → 設計／測試 → 學員實作 → Code Review → 驗收」推進。一次只處理一個合理大小的任務；先測試、再實作，不直接交付整個任務的完整答案。
 
-目前 `todo list` 依 Service 回傳的 Slice 順序顯示，`Service.List()` 既有契約會 Clone 以保護內部資料；尚無 CLI 排序選項。Sorting 的需求是讓使用者更容易依 Priority、DueDate 或其他欄位檢視 Todo。
+### Task 6.4.12 — DueDate Sorting（TDD Red）
 
-| ID | Title | Priority | DueDate |
-|---|---|---|---|
-| 1 | Learn Go | Low | 2027-01-10 |
-| 2 | Fix Bug | High | 2027-01-03 |
-| 3 | Write Tests | Medium | 2027-01-05 |
-| 4 | Read Docs | Low | 無 |
+#### 目前程式狀態
 
-**開課第一題：排序是否應改變持久化資料？學員選 A 或 B？理由為何？**
+- `todo/sorting.go` 已存在 `SortField`、`SortOrder`、`SortTodos()`，目前只支援 `SortFieldPriority`。
+- 已有常數 `SortFieldPriority`、`SortOrderAsc`、`SortOrderDesc`。
+- Priority 排序使用 `slices.Clone()` 保護輸入 Slice，並使用 `slices.SortStableFunc()`；無效欄位及方向會 Fail Fast 回傳 error。
+- DueDate 尚未加入 `SortField` 常數，也尚未實作 Comparator。
+- 本階段先新增測試，不修改 Production Code、Service、CLI 或 Storage。
 
-- **方案 A — View-only Sorting**：複製資料並排序，只影響本次查詢的輸出順序；不修改 Service 內部資料或 JSON 檔案。
-- **方案 B — Persistent Sorting**：排序後更新 Service 內部資料，並將新順序保存至 JSON 檔案。
+#### 測試資料與預期結果
 
-以 Command Query Separation（CQS）、Side Effect、Slice Ownership 與資料一致性討論取捨。學員尚未回答，先等待學員選擇及理由，不直接提供完整實作。後續逐步討論排序欄位、方向、同值處理／Stable Sort、無日期及 CreatedAt Zero Value、預設行為相容性、CLI 介面與責任分層，再確立契約及 TDD。可介紹 `slices.SortFunc()`、Comparator、`slices.SortStableFunc()`；實際 API、測試與子任務編號依後續設計而定。先前學員曾表達缺少 CreatedAt 的舊資料希望視為最早項目，實際排序規則仍待本階段定義。不提前實作 Filtering、SQLite、REST API、逾期標記或日期更新；不順手改寫互動模式。
+| ID | DueDate |
+|---:|---|
+| 1 | 2027-01-10 |
+| 2 | 無（`Date("")`） |
+| 3 | 2027-01-03 |
+| 4 | 2027-01-05 |
+| 5 | 2027-01-03 |
+| 6 | 無（`Date("")`） |
+
+- DueDate ASC：`3 → 5 → 4 → 1 → 2 → 6`
+- DueDate DESC：`1 → 4 → 3 → 5 → 2 → 6`
+
+#### 必須驗證的行為
+
+1. ASC：日期由早到晚。
+2. DESC：日期由晚到早。
+3. 無 DueDate 不論 ASC／DESC 都排在最後（NULLS LAST）。
+4. 相同 DueDate 保留原始相對順序：ID 3 必須在 ID 5 前。
+5. 多筆空 DueDate 保留原始相對順序：ID 2 必須在 ID 6 前。
+6. 排序不得修改輸入 Slice；測試應先用 `slices.Clone()` 保存 Snapshot，再比較。
+7. 驗證輸出長度，再逐筆驗證 ID 順序，避免索引越界或漏項。
+
+#### 學員實作任務
+
+在 `todo/sorting_test.go` 新增：
+
+```go
+func TestSortTodos_DueDate(t *testing.T)
+```
+
+使用 Table-driven Tests，至少包含 ASC 與 DESC 兩個案例。測試呼叫可暫時使用 `SortField("due-date")`，因為 Production Code 尚未新增 DueDate 欄位常數；這是刻意讓測試進入 Red 的安排。
+
+先執行：
+
+```bash
+gofmt -w todo/sorting_test.go
+go test ./todo -run TestSortTodos_DueDate -count=1
+```
+
+預期因目前 `SortTodos()` 尚不支援 `due-date` 而回傳錯誤，形成預期 Red。提交測試檔後，先做 Test Code Review，確認 Test Oracle、Stable Sort、NULLS LAST 與輸入 Slice 不變的 Assertion 正確，再進入 Green。Green 階段才擴充 Production Code。
+
+### 已定案的 Sorting Contract（不可重問）
+
+- **View-only Sorting**：排序是 Query，只改變本次查詢結果順序，不修改 Service 內部資料或 JSON 儲存順序。
+- 排序欄位：Priority、DueDate、CreatedAt。
+- 排序方向：ASC、DESC；有指定欄位但未指定方向時預設 ASC。
+- 未指定 `--sort` 時維持原始 Slice 順序，不排序。
+- 所有排序使用 Stable Sort；相同排序值保留排序前的相對順序，不以 ID 作為 Tie-breaker。
+- DueDate 為空時，不論 ASC／DESC 均排在最後。
+- CreatedAt 為 `time.Time{}` 時視為最早時間：ASC 排最前、DESC 排最後；不補造時間、不 Migration、不修改舊 JSON。
+- CLI Contract：`todo list --sort <field> --order <asc|desc>`；`--sort` 欄位為 `priority`、`due-date`、`created-at`；`--order` 必須搭配 `--sort`，無效欄位或方向回報錯誤。
+- 責任分層：CLI 解析參數；Service 協調查詢及排序；Domain 提供比較與排序規則；Storage 不參與排序。
+- Domain API 已採用 `SortTodos(todos []Todo, field SortField, order SortOrder) ([]Todo, error)`；Service 的 `ListSorted()` 是已討論的設計方向，尚未實作。
+- Invalid SortField／SortOrder 採 Fail Fast，不默默套用預設值；錯誤時不得修改輸入 Slice。
+
+### 已完成：Task 6.4.11 — Priority Sorting
+
+- 已完成 TDD Red → Green → Refactor。
+- `SortTodos()` 支援 Priority ASC／DESC。
+- 使用 `slices.Clone()` 與 `slices.SortStableFunc()`。
+- 已定義 `SortFieldPriority`、`SortOrderAsc`、`SortOrderDesc`。
+- 測試涵蓋 ASC、DESC、相同 Priority 的穩定順序、輸入 Slice 不變、無效 SortField 與無效 SortOrder。
+- Refactor 已改用 Named Constants，Production Code 與測試均已完成 Code Review。
 
 ### Task 6.3.2.11 — Due Date Display Design（已結案；2026-12-31）
 
@@ -161,6 +221,8 @@ func (s *Service) AddAndSave(title string, dueDate Date) (Todo, error)
 
 - `todo/todo.go`：`Date.IsValid()` 使用 `time.Parse("2006-01-02", string(d))`，回傳 `err == nil`；`Todo.Validate()` 使用短路求值 `if todo.DueDate != "" && !todo.DueDate.IsValid()`，沿用既有 `fieldErrors` 聚合流程。當時 `NewTodo()` 簽章不變，仍設 CreatedAt、PriorityLow，DueDate 預設空字串；Task 6.3.2.10 已遷移為顯式日期參數。
 - `todo/todo_test.go`：`TestDate_Validation` 涵蓋合法日期、空值、非法月份／日期、合法與非法閏日、斜線格式；`TestTodo_Validate` 原 12 筆之外新增 EmptyDueDate、ValidDueDate、InvalidDueDate、PastDueDateAllowed（`2000-02-20`）。非法案例值為 `Date("2027-02-29")`。保留完整 Error Contract 與 Non-Mutation Assertions。
+- `todo/sorting.go`：2027-01-02 最新獨立提交：定義 `SortField`、`SortOrder`、`SortFieldPriority`、`SortOrderAsc`、`SortOrderDesc`；`SortTodos()` 目前只支援 Priority，先驗證欄位及方向，再 Clone 輸入 Slice 並以 Stable Sort 排序；DueDate／CreatedAt 尚未實作。
+- `todo/sorting_test.go`：2027-01-02 最新獨立提交：涵蓋 Priority ASC／DESC、穩定順序、輸入 Slice 不變及無效參數；下一步新增 DueDate 測試。
 - `TestTodo_MarshalJSON` 使用 `map[string]json.RawMessage` 驗證 Key Presence，對有值案例再解碼為 string 比對 `2027-01-10`；`TestTodo_UnmarshalJSON` 用獨立 JSON Fixture 與新的零值 `Todo`，比較 `Date` 值。
 - `storage/JSONRepository_test.go`：`TestJSONRepository_DueDateRoundTrip` 使用 `t.TempDir()`、`filepath.Join()`、Save／Load、`slices.Equal()` 比對完整 Todo；`TestJSONRepository_LoadLegacyJSON` 原有完整 Struct 比較同時保護 DueDate／CreatedAt Zero Value。
 - `TestJSONRepository_LoadInvalidTodos`、`TestJSONRepository_SaveInvalidTodos_ExistingFile`、`TestJSONRepository_SaveInvalidTodos_MissingFile`：皆新增 Index 2 的 `due_date` FieldError，Value 為 `todo.Date("2027-02-29")`，保留 Index 1／3 的既有錯誤。每個集合預期 3 筆 Indexed Errors、5 筆 Field Errors。重用 `assertCollectionValidationError()`，保留 ExistingFile 的 `bytes.Equal()` 與 MissingFile 的 `os.Stat()`／`errors.Is(err, os.ErrNotExist)`。
@@ -282,7 +344,7 @@ Task 6.2.11.3 正式結案；不重做前述 Integration Tests，也不因 Go 1.
 
 **最終驗收結果（2026-12-20）**：在 Go 1.23.2 暫存副本執行 `go test -count=1 ./...`，`todo-cli`、`todo-cli/storage`、`todo-cli/todo` 三個 Package 全部通過；`go vet ./...` 通過；全專案 `gofmt -l` 無輸出。暫存副本僅將 `go.mod` 的 Go 版本調整為 1.23.2；原始專案仍宣告 Go 1.25.5，尚未以 Go 1.25.5 Toolchain 驗收。
 
-Task 6.2.9 正式結案；後續 Task 6.2.10 與 Task 6.2.11.1–6.2.11.3 亦已全部完成。現已完成 Task 6.3.2.1–6.3.2.11，續課 Task 6.4 Sorting Design；不得提前跳到 SQLite／REST API。
+Task 6.2.9 正式結案；後續 Task 6.2.10 與 Task 6.2.11.1–6.2.11.3 亦已全部完成。現已完成 Task 6.3.2.1–6.3.2.11，續課 Task 6.4.12 DueDate Sorting；不得提前跳到 SQLite／REST API。
 
 ### Task 6.2.10 — Repository Validation（已完成；2026-12-22 結案）
 
@@ -503,7 +565,7 @@ invalid todo: id: must be positive; title: cannot be blank; priority: invalid pr
 | 6.3.2.11 | Due Date Display Design | 已完成；Suffix Display、TDD、Integration 與 Regression 結案 |
 | 6.4 | Sorting Design | **下次起點；6.4.1 思考題 1 尚未回答** |
 
-`NewTodo()`、`AddTodo()`、`Service.Add()`、`AddAndSave()` 與 Service 初始化集合驗證均已完成。Task 6.2.10 已完成 JSON Repository 的 Load／Save 驗證；Parser 只負責輸入格式及命令契約，不能取代 Domain 驗證；舊 JSON 缺少 Priority 仍須相容為 Low。Task 6.2.9 → 6.2.10 → 6.2.11 已依序結案；Task 6.3.1 CreatedAt 與 Task 6.3.2.1–6.3.2.11 Due Date Domain／Persistence／建立介面／Display 皆已結案，下一步為 Task 6.4 Sorting Design。
+`NewTodo()`、`AddTodo()`、`Service.Add()`、`AddAndSave()` 與 Service 初始化集合驗證均已完成。Task 6.2.10 已完成 JSON Repository 的 Load／Save 驗證；Parser 只負責輸入格式及命令契約，不能取代 Domain 驗證；舊 JSON 缺少 Priority 仍須相容為 Low。Task 6.2.9 → 6.2.10 → 6.2.11 已依序結案；Task 6.3.1 CreatedAt 與 Task 6.3.2.1–6.3.2.11 Due Date Domain／Persistence／建立介面／Display 皆已結案，Task 6.4 Sorting Design 與 Priority Sorting 已完成，下一步為 Task 6.4.12 DueDate Sorting。
 
 ### 第 6 堂整體範圍
 
@@ -577,12 +639,12 @@ invalid todo: id: must be positive; title: cannot be blank; priority: invalid pr
 
 ------------------------------------------------------------------------
 
-## 三、目前專案現況（第 6 堂 Task 6.4 — Sorting Design 待續課）
+## 三、目前專案現況（第 6 堂 Task 6.4.12 — DueDate Sorting 待續課）
 
 ### 檔案與模組
 
 - Module：`todo-cli`。原專案 `go.mod` 宣告 `go 1.25.5`；先前測試環境為 Go 1.23.2，僅在**暫存副本**調整版本以執行驗證，未修改原始 `go.mod`。
-- `main.go`：2026-12-31 最新獨立提交：CLICommand、Parser、runCLI 與 Help 已支援 `--due`；互動模式傳空日期，`printTodos()` 已支援有日期時行尾顯示，Done 狀態不影響日期顯示。`main_test.go` 已含既有測試、7 筆 `TestPrintTodos` Subtests 與新增 List／Search DueDate Integration Tests，皆已驗收。尚未實作 Sorting。
+- `main.go`：2026-12-31 最新獨立提交：CLICommand、Parser、runCLI 與 Help 已支援 `--due`；互動模式傳空日期，`printTodos()` 已支援有日期時行尾顯示，Done 狀態不影響日期顯示。`main_test.go` 已含既有測試、7 筆 `TestPrintTodos` Subtests 與新增 List／Search DueDate Integration Tests，皆已驗收。尚未接入 Sorting CLI；Domain Priority Sorting 已完成，DueDate Sorting 待續。
 - `todo/todo.go`：2026-12-30 最新獨立提交：Todo 欄位為 ID、Title、Done、Priority、CreatedAt、DueDate。Low=0、Medium=1、High=2；CreatedAt 為 `time.Time`（`json:"created_at"`），DueDate 為 `Date`（`json:"due_date,omitempty"`）。`NewTodo(id, title, dueDate)` 初始化日期與 `time.Now()`，`AddTodo(todos, title, id, dueDate)` 傳遞日期；`Date.IsValid()` 使用 time.Parse，Validate 只驗證非空 DueDate、不驗證 CreatedAt。舊 JSON 缺欄位時保留 Zero Value。
 - `todo/todo_test.go`：2026-12-30 最新獨立提交：保留 Date／Todo Validation、CreatedAt、JSON Marshal／Unmarshal 測試，遷移 Constructor 與 AddTodo 呼叫，補非空合法日期及非法日期 Error Contract 測試。
 - `todo/service.go`：2026-12-30 最新獨立提交：`Add(title, dueDate)`／`AddAndSave(title, dueDate)` 均傳遞日期至 NewTodo；保留驗證、錯誤鏈與 Commit After Save。`NewService()` Caller Responsibility、`NewServiceWithRepository()` Load 後驗證再 Clone 的契約不變。
@@ -845,6 +907,10 @@ type TodoRepository interface {
 
 - 2026-12-31：學員選 A（行尾顯示，簡單易用）與 A（完成項目亦顯示日期），完成 Display Contract、TDD Red／Green、Integration Tests、Final Regression Review；本次文件更新實際測試通過，Task 6.3.2 整體結案。下次 Task 6.4 Sorting Design，尚未回答 View-only／Persistent Sorting 設計題。詳第二節。
 
+### 第 6 堂｜Sorting Design 與 Priority Sorting（Task 6.4、6.4.11）【設計及 Priority 已完成】
+
+- 2027-01-02：完成 Sorting Design 決策；採 View-only Query、Priority／DueDate／CreatedAt、ASC／DESC、Stable Sort、DueDate NULLS LAST、CreatedAt Zero Value 視為最早、預設不排序，以及 CLI／Service／Domain／Storage 責任分層。Task 6.4.11 Priority Sorting 完成 TDD Red／Green／Refactor；新增 `todo/sorting.go` 與 `todo/sorting_test.go`，支援 Priority ASC／DESC、Stable Sort、輸入 Slice 保護及無效參數 Fail Fast。下一步 Task 6.4.12 DueDate Sorting（TDD Red）。
+
 ### 第 5 堂｜CLI Application（Task 22–33.1.4.3）【依學員決定結案；剩餘補測延後】
 
 - **Task 22–24 — CLI 與輸出測試**：`os.Args`、`list` 子命令、空參數防護；`printTodos(w io.Writer, ...)` 搭配 `fmt.Fprintf`，在測試使用 `bytes.Buffer`。理解 `*bytes.Buffer` 實作 `io.Writer`，並用 table-driven tests 比對空清單、未完成、已完成與多筆資料的精確輸出。
@@ -921,7 +987,7 @@ type TodoRepository interface {
 | 3    | Struct 與 Method            | Pointer／Value Receiver、Constructor、Service                                                                               | 完成                                     |
 | 4    | Interface 與 DI             | Small Interface、Repository Pattern、JSONRepository                                                                         | 完成                                     |
 | 5    | CLI Application             | `os.Args`、`flag/FlagSet`、stdout／stderr、Exit Code、`add/list/done/delete/search`、Help Command                           | **結案（剩餘補測延後）**                 |
-| 6    | 擴充 Todo Domain            | `time.Time`、Custom Type、`const/iota`、驗證、排序、Priority、Due Date、Created Time、Filter                                | **進行中；CreatedAt、Due Date 全部結案，下次 Task 6.4 Sorting Design** |
+| 6    | 擴充 Todo Domain            | `time.Time`、Custom Type、`const/iota`、驗證、排序、Priority、Due Date、Created Time、Filter                                | **進行中；Task 6.4 Design 與 Priority Sorting 已完成，下次 Task 6.4.12 DueDate Sorting** |
 | 7    | SQLite                      | `database/sql`、Query／QueryRow／Exec／Scan、SQLiteRepository                                                               | 未開始                                   |
 | 8    | SQL Transaction 與 Relation | Migration、Foreign Key、Transaction、1:N／N:M、Tags                                                                         | 未開始                                   |
 | 9    | REST API                    | `net/http`、Handler／ServeMux、JSON、HTTP Method／Status Code                                                               | 未開始                                   |
@@ -933,8 +999,8 @@ type TodoRepository interface {
 
 ## 七、跨次續課的重要提醒
 
-- **唯一續課起點**：第 6 堂 — **Task 6.4 — Sorting Design**。Task 6.2.1–6.2.11.3、Task 6.3.1 及 Task 6.3.2.1–6.3.2.11 均已結案；不重問已定案的 Optionality、Date Only、過去日期、JSON／Zero Value、CreatedAt、CLI 建立介面或 Display 設計。先請學員回答 Task 6.4.1 思考題 1：View-only Sorting 或 Persistent Sorting 及理由（詳第二節），不直接修改程式碼。後續固定使用 Go 1.23.2。
+- **唯一續課起點**：第 6 堂 — **Task 6.4.12 — DueDate Sorting（TDD Red）**。Task 6.4 Sorting Design 與 Task 6.4.11 Priority Sorting 已完成；不得重問 View-only／Persistent Sorting、排序欄位、方向、Stable Sort、空 DueDate、CreatedAt Zero Value、預設行為、CLI Contract 或責任分層。下一步先新增 `TestSortTodos_DueDate`，詳第二節。Task 6.2.1–6.2.11.3、Task 6.3.1、Task 6.3.2.1–6.3.2.11 均已結案。後續固定使用 Go 1.23.2。
 - **歷史決策不要重問**：Task 29 Command Struct 的取捨、Task 30 `parsePositiveID`／Clone／錯誤傳遞、Task 31 Shell 參數契約、`printTodos()` 共用、CQS、`t.TempDir()`、Wrapper；Task 32.1 Help 初始化順序、保留 `--help` 名稱、`io.Writer` 注入、Raw String Literal、獨立 Test Oracle、損壞 JSON 回歸測試、`t.Fatal`／`t.Error`；Task 33.1 AppOptions、旗標順序、Help Strict Validation、Flag Value／Presence、`flag.ErrHelp` 均已討論。
 - **CLI 契約已整合**：`search`、`--help`、`--file`、`add "Title" [--due <date>]` 皆可用；Help 是 Global Flag 而非 Command，不需 Repository／Service，不支援 `help`／`-h` 別名。
 - **非阻擋改善不得變成新關卡**：搜尋前後 JSON 原始位元組比對、Help 測試端共用預期文字、`errors.Is`、`%q`、早期 NotFound stdout 補充斷言、Parser 變數命名及 Early Return 等。除非新提交實際發現問題，不得要求重做已驗收工作。
-- **教學節奏**：下次從 Task 6.4 Sorting Design 開始，先討論學員的排序行為選擇及理由，再逐步實作。每次以最新檔案實際執行 `gofmt`、`go test -count=1 ./...`、`go vet ./...`；僅暫存副本調整 Go 版本。不得重寫已驗收測試、不順手修改互動模式、不跳往 SQLite／REST API；第 5 堂剩餘補測與歷史非阻擋改善均非前置作業。
+- **教學節奏**：下次直接從 Task 6.4.12 DueDate Sorting 的 TDD Red 開始；先 Review 測試，再進 Green。每次以最新檔案實際執行 `gofmt`、`go test -count=1 ./...`、`go vet ./...`；僅暫存副本調整 Go 版本。不得重寫已驗收測試、不順手修改互動模式、不跳往 SQLite／REST API；第 5 堂剩餘補測與歷史非阻擋改善均非前置作業。
